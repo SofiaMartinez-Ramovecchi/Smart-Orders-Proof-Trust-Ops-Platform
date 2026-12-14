@@ -1,1 +1,1 @@
-export const CHALLENGE_SERVICE = Symbol('CHELLENGE_SERVICE');
+export const CHALLENGE_SERVICE = Symbol('CHALLENGE_SERVICE');

@@ -11,13 +11,12 @@
     X-Content-Type-Options "nosniff"
     Referrer-Policy "no-referrer"
     Content-Security-Policy "default-src 'self'"
-    X-Request-Id {http.request.id}
     X-Request-Id {http.request.uuid}
   }
 
   # ---------- CORS ----------
   header Access-Control-Allow-Origin  "*"
-  header Access-Control-Allow-Methods "GET, POST, OPTIONS"
+  header Access-Control-Allow-Methods "GET, POST, PATCH, DELETE, OPTIONS"
   header Access-Control-Allow-Headers "Content-Type, Authorization"
 
   # ---------- Preflight ----------
@@ -26,30 +25,22 @@
   }
   respond @options 204
 
-  # ---------- Auth Service ----------
-  @auth {
-    path /auth/*
+  # ---------- Backend (single deployable for now) ----------
+  # auth, identity, team, orders and billing all live in the NestJS app on :4000.
+  # When a context is split into its own service, give it its own matcher here.
+  @backend {
+    path /auth/* /identity/* /org/* /orders /orders/* /billing/*
   }
 
-  handle @auth {
-    header {
-      X-Request-Id {http.request.uuid}
-    }
-
+  handle @backend {
     reverse_proxy localhost:4000 {
-    header_up Authorization {http.request.header.Authorization}
-    header_up X-Request-Id {http.request.id}
-    header_up X-Request-Id {http.request.header.X-Request-Id}
+      header_up Authorization {http.request.header.Authorization}
+      header_up X-Request-Id {http.request.uuid}
     }
   }
-  # ---------- Identity (future) ----------
-  handle_path /identity/* {
-    reverse_proxy localhost:4001
-  }
 
-  # ---------- Orders (future) ----------
-  handle_path /orders/* {
-    reverse_proxy localhost:4002
+  # ---------- Anything else ----------
+  handle {
+    respond 404
   }
 }
-
