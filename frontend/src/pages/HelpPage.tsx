@@ -1,0 +1,89 @@
+import { useAuth } from '@/hooks/useAuth';
+import type { Role } from '@/domain/types';
+import { ROLE_LABEL } from '@/domain/copy';
+
+const HOW_TO: Record<Role, string[]> = {
+  customer: [
+    'Tocá «Hacer un pedido», escribí qué necesitás y cuánto cuesta.',
+    'Revisá los datos y tocá «Enviar pedido». Listo: ya quedó registrado.',
+    'Vas a ver cómo avanza: pagado, en camino, entregado.',
+    'Cuando te llegue, entrá y tocá «Sí, lo recibí bien». Con eso el pedido termina.',
+  ],
+  finance: [
+    'En «Inicio» ves los pedidos que esperan tu confirmación de pago.',
+    'Cuando el dinero haya llegado, tocá «Ya recibí el pago».',
+    'Te vamos a preguntar si estás segura/o. Tocá «Sí, confirmar».',
+    'Logística se entera sola y puede despachar.',
+  ],
+  logistics: [
+    'En «Inicio» ves los pedidos pagados que hay que despachar o entregar.',
+    'Cuando el pedido sale, tocá «Ya lo despaché».',
+    'Cuando llega a destino, tocá «Ya lo entregué».',
+    'El cliente confirma que lo recibió y el pedido termina.',
+  ],
+  manager: [
+    'En «Tablero» ves cuántos pedidos hubo, cuánto se vendió y cuánto se tarda.',
+    'Elegí el período arriba: 7, 30 o 90 días. Todo se actualiza junto.',
+    'Mirá «Pedidos que necesitan atención» para saber qué está trabado y quién lo tiene que mover.',
+    'Tocá «Descargar planilla» para abrir los datos en Excel.',
+  ],
+};
+
+const FAQ: Array<[string, string]> = [
+  [
+    '¿Qué pasa si toco un botón sin querer?',
+    'No pasa nada: antes de guardar cualquier paso te preguntamos si estás seguro. Si tocás «No, volver», no se guarda nada.',
+  ],
+  [
+    '¿Y si ya confirmé algo por error?',
+    'Los pasos confirmados no se pueden borrar: eso es lo que hace que todos confíen en la información. Avisale al responsable de tu empresa para que lo revise.',
+  ],
+  [
+    '¿Por qué no tengo contraseña?',
+    'Entrás con tu billetera digital (Phantom). Es más seguro que una contraseña: nadie puede hacerse pasar por vos.',
+  ],
+  [
+    '¿Qué es eso de «firmado» y «blockchain»?',
+    'Cada paso queda guardado como una firma digital en un registro público que nadie puede modificar, ni siquiera nosotros. Sirve de prueba si alguna vez hay una discusión.',
+  ],
+  [
+    'Las letras se ven chicas',
+    'Arriba a la derecha tenés «A», «A+» y «A++». Tocá «A++» para agrandar todo. Se recuerda para la próxima vez.',
+  ],
+];
+
+export function HelpPage() {
+  const { role } = useAuth();
+  if (!role) return null;
+  return (
+    <main className="container page page--narrow">
+      <h1 className="page__title">Ayuda</h1>
+
+      <section className="card">
+        <h2 className="card__title">Cómo se usa ({ROLE_LABEL[role]})</h2>
+        <ol className="howto">
+          {HOW_TO[role].map((t, i) => (
+            <li key={i}>
+              <span className="howto__n" aria-hidden>
+                {i + 1}
+              </span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card">
+        <h2 className="card__title">Preguntas frecuentes</h2>
+        <div className="faq">
+          {FAQ.map(([q, a]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

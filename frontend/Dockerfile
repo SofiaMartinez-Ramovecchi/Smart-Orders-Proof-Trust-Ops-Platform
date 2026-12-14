@@ -1,18 +1,14 @@
-FROM node:22-alpine
-
+# ---------- build ----------
+FROM node:22-alpine AS build
 WORKDIR /app
-
-# Instalar pnpm
-RUN npm install -g pnpm
-
-# Copiar manifests
-COPY package.json pnpm-lock.yaml ./
-
-# Instalar deps
-RUN pnpm install
-
-# Copiar el resto
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL
+RUN npm run build
 
-EXPOSE 1234
-CMD ["pnpm", "dev"]
+# ---------- serve ----------
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
