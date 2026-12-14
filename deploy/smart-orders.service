@@ -1,0 +1,21 @@
+[Unit]
+Description=Smart Orders API (NestJS)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=smartorders
+WorkingDirectory=/opt/smart-orders/backend
+Environment=NODE_ENV=production
+Environment=PORT=4000
+ExecStart=/usr/bin/node --env-file=/opt/smart-orders/.env /opt/smart-orders/backend/dist/main.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/smart-orders
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
