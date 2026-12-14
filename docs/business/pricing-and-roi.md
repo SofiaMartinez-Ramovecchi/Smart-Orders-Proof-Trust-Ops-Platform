@@ -193,6 +193,8 @@ Los escenarios A a C se calcularon con las fórmulas de arriba y son reproducibl
 
 ## 7. Propuesta: precios más baratos que igual dan ROI (pendiente de aprobación)
 
+> **Reemplazada** por [`plans-low-cost.md`](plans-low-cost.md) (planes de USD 1 a USD 40, SOL a USD 57). Se deja como historial.
+
 > Depende del **sellado por lotes** (ADR-010 §4.2). Hasta que esté implementado, los planes vigentes son los de la §2.
 
 ### 7.1 Por qué se puede bajar el precio

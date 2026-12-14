@@ -3,9 +3,15 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '@/app.module';
 
+import { freshDatabaseUrl } from '../db.helper';
+
 process.env.JWT_SECRET = 'test-secret-of-sufficient-length';
 
+/** In-memory by default; with TEST_DATABASE_URL each app gets its own empty PostgreSQL schema. */
 export async function createApp(): Promise<INestApplication> {
+  const url = await freshDatabaseUrl();
+  if (url) process.env.DATABASE_URL = url;
+  else delete process.env.DATABASE_URL;
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   await app.init();

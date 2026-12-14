@@ -5,6 +5,13 @@ import {
   InMemoryOrganizationRepository,
   InMemoryUserRepository,
 } from './infrastructure/in-memory.repositories';
+import {
+  PostgresOneTimeTokenStore,
+  PostgresOrganizationRepository,
+  PostgresUserRepository,
+} from './infrastructure/postgres.repositories';
+import { PG_POOL } from '@/database/database';
+import type { Pool } from 'pg';
 import { ScryptPasswordHasher } from './infrastructure/scrypt.password-hasher';
 import { JwtProvider } from '@/jwt/jwt.provider';
 import { SessionService } from './session.service';
@@ -14,9 +21,21 @@ import { IdentityController, TeamController } from './http/identity.controller';
 import { DemoSeed } from './demo-seed';
 
 const infrastructure = [
-  { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
-  { provide: ORGANIZATION_REPOSITORY, useClass: InMemoryOrganizationRepository },
-  { provide: ONE_TIME_TOKEN_STORE, useClass: InMemoryOneTimeTokenStore },
+  {
+    provide: USER_REPOSITORY,
+    inject: [PG_POOL],
+    useFactory: (db: Pool | null) => (db ? new PostgresUserRepository(db) : new InMemoryUserRepository()),
+  },
+  {
+    provide: ORGANIZATION_REPOSITORY,
+    inject: [PG_POOL],
+    useFactory: (db: Pool | null) => (db ? new PostgresOrganizationRepository(db) : new InMemoryOrganizationRepository()),
+  },
+  {
+    provide: ONE_TIME_TOKEN_STORE,
+    inject: [PG_POOL],
+    useFactory: (db: Pool | null) => (db ? new PostgresOneTimeTokenStore(db) : new InMemoryOneTimeTokenStore()),
+  },
   { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },
   JwtProvider,
 ];

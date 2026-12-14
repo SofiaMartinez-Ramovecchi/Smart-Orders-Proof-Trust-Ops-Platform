@@ -24,8 +24,17 @@ Abrí http://localhost:5173: vas a ver la landing. Desde ahí podés:
 - «Ver la demo»: entrar como Cliente, Finanzas, Logística, Gerencia, Administración, Consultoría legal o Plataforma.
 Todo corre en el navegador (modo de prueba). Más detalles en frontend/README.md.
 
-Con el backend real: `cd backend && DEMO_PASSWORD=... JWT_SECRET=... npm run start:dev` (puerto 4000) y
-`VITE_API_URL=http://localhost:4000 npm run dev` en frontend.
+Con el backend real y base de datos PostgreSQL:
+
+```bash
+docker compose up -d                       # PostgreSQL local en 127.0.0.1:5432
+cd backend && DATABASE_URL=postgres://smart:smart@localhost:5432/smart_orders \
+  DEMO_PASSWORD=... JWT_SECRET=... npm run start:dev   # puerto 4000, migra solo al arrancar
+VITE_API_URL=http://localhost:4000 npm run dev         # en frontend/
+```
+
+Sin `DATABASE_URL` el backend guarda todo en memoria (sirve para probar, se pierde al reiniciar).
+Tests contra PostgreSQL: `TEST_DATABASE_URL=postgres://smart:smart@localhost:5432/smart_orders npm test`.
 
 🚀 Quick Start (Docker – Recommended)
 
@@ -215,7 +224,7 @@ Harden backend security & rate limiting
 
 Indexer or hybrid off-chain cache
 
-Multi-organization support (done in the app: company accounts, team, permissions — persistence pending)
+Multi-organization support (done: company accounts, team, permissions, PostgreSQL persistence)
 
 Batch anchoring of step fingerprints (ADR-010) — cuts network cost per order to ~0
 
