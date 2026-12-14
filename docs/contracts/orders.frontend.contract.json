@@ -1,0 +1,87 @@
+{
+  "service": "api-gateway (orders + identity, as consumed by the frontend)",
+  "version": "v1-draft",
+  "description": "What the redesigned frontend expects from the Gateway. The DemoGateway (frontend/src/api/demo.gateway.ts) implements this contract in-browser; the backend should implement the same shapes. Actions are HATEOAS links: the frontend renders a button for every POST link it receives and never decides transitions itself.",
+  "auth": {
+    "challenge": {
+      "endpoint": "/auth/challenge?wallet=<publicKey>",
+      "method": "GET",
+      "response200": {
+        "challenge": "string (message to sign)",
+        "expiresAt": "ISO-8601",
+        "_links": { "sign": { "href": "/auth/login", "method": "POST" } }
+      },
+      "note": "Not implemented in the backend yet (the login 401 already links to it)."
+    },
+    "login": {
+      "endpoint": "/auth/login",
+      "method": "POST",
+      "request": { "publicKey": "string", "wallet": "string (same value; contract name)", "message": "string", "signature": "base58 string" },
+      "response200": "Either { token, expiresAt?, _links } (current backend) or { session: { token, expiresAt }, identity, _links } (gateway contract). The frontend accepts both."
+    }
+  },
+  "identity": {
+    "me": {
+      "endpoint": "/identity/me",
+      "method": "GET",
+      "response200": {
+        "identity": { "id": "wallet", "type": "wallet", "name": "string", "roles": ["customer | finance | logistics | manager"] },
+        "_links": {
+          "orders": { "href": "/orders", "method": "GET" },
+          "create-order": { "href": "/orders", "method": "POST", "note": "present only if the identity may create orders" },
+          "analytics": { "href": "/analytics/orders", "method": "GET", "note": "present only for managers; shows the Tablero tab" },
+          "logout": { "href": "/auth/logout", "method": "POST" }
+        }
+      },
+      "note": "Navigation tabs are shown from these links, not from roles."
+    },
+    "directory": {
+      "endpoint": "/identity/directory",
+      "method": "GET",
+      "response200": {
+        "finance": [{ "wallet": "string", "name": "string" }],
+        "logistics": [{ "wallet": "string", "name": "string" }]
+      },
+      "note": "Used by the new-order form to pick who charges and who ships (first entry is the default)."
+    }
+  },
+  "orders": {
+    "list": { "endpoint": "/orders", "method": "GET", "response200": "Order[] — only the orders this identity may see (customer: own; finance/logistics: where they are a party; manager: all)" },
+    "get": { "endpoint": "/orders/:id", "method": "GET", "response200": "Order" },
+    "create": {
+      "endpoint": "/orders",
+      "method": "POST",
+      "request": { "title": "string ≤ 100", "details": "string ≤ 280", "amount": "number > 0", "finance": "wallet", "logistics": "wallet" },
+      "response201": "Order"
+    },
+    "action": {
+      "endpoint": "/orders/:id/{mark-paid | mark-shipping | mark-delivered | mark-received}",
+      "method": "POST",
+      "response200": "Order (updated, with recomputed _links)",
+      "errors": { "409": { "error": { "code": "INVALID_STATE", "message": "string shown to the user" } }, "403": "not the order's signer for that step" }
+    },
+    "Order": {
+      "id": "string",
+      "number": "integer (human-friendly)",
+      "title": "string",
+      "details": "string",
+      "amount": "number",
+      "status": "Created | Paid | Shipping | Delivered | Received | Canceled",
+      "parties": {
+        "customer": { "wallet": "string", "name": "string" },
+        "finance": { "wallet": "string", "name": "string" },
+        "logistics": { "wallet": "string", "name": "string" }
+      },
+      "timestamps": { "createdAt": "ISO", "paidAt": "ISO?", "shippedAt": "ISO?", "deliveredAt": "ISO?", "receivedAt": "ISO?" },
+      "proofs": { "<status>": "transaction signature that recorded that step on-chain" },
+      "_links": {
+        "self": { "href": "/orders/:id", "method": "GET" },
+        "<action rel>": { "href": "/orders/:id/<rel>", "method": "POST", "title": "optional fallback label" }
+      }
+    }
+  },
+  "errors": {
+    "shape": "{ error: { code, message } } or { error: code, message }",
+    "note": "message is shown to end users verbatim: write it in plain Spanish."
+  }
+}

@@ -11,7 +11,16 @@ Backend
 NestJS API with Solana integration (authentication, verification, orchestration)
 
 Frontend
-React-based UI (non-technical friendly) interacting with Phantom Wallet and the Solana program
+React + TypeScript UI designed for non-technical users (large type, plain Spanish, one action per screen),
+with a BI dashboard for managers and a pricing / ROI page. It talks only to the Gateway (HTTP, HATEOAS links);
+a built-in demo mode runs everything in the browser. See ADR-008.
+
+⚡ Probarlo ya (sin backend, sin Phantom)
+
+cd frontend && npm install && npm run dev
+
+Abrí http://localhost:5173 y elegí una persona (Cliente, Finanzas, Logística o Gerencia).
+Arranca en modo de prueba con pedidos de ejemplo. Más detalles en frontend/README.md.
 
 🚀 Quick Start (Docker – Recommended)
 
@@ -57,14 +66,13 @@ cd frontend
 cp .env.example .env
 
 
-Example .env:
+Example .env (leave VITE_API_URL empty for demo mode):
 
 VITE_API_URL=http://localhost:3000
-VITE_PROGRAM_ID=YOUR_PROGRAM_ID
-VITE_RPC_URL=https://api.devnet.solana.com
+VITE_SALES_EMAIL=
 
 2️⃣ Build & run with Docker
-docker build -t smart-orders-frontend .
+docker build -t smart-orders-frontend --build-arg VITE_API_URL=http://localhost:3000 .
 docker run -p 5173:80 smart-orders-frontend
 
 
@@ -181,7 +189,13 @@ Can multiple roles sign independently? → ✅
 
 Can data be audited without trust? → ✅
 
-Everything beyond that (billing, admin panels, analytics, compliance tooling) is intentionally excluded.
+The redesigned frontend adds a manager BI dashboard and a pricing/ROI page on top of this scope.
+
+📚 Key documents
+
+- docs/architecture/adr/ADR-008-Frontend-Redesign-Accessible-UX-and-BI.md — UX, HATEOAS actions, BI
+- docs/business/pricing-and-roi.md — plans, unit economics (incl. on-chain rent), ROI model and scenarios
+- docs/contracts/orders.frontend.contract.json — API the frontend expects from the Gateway
 
 🛣️ Next Steps (Post-PoC)
 
@@ -191,7 +205,9 @@ Indexer or hybrid off-chain cache
 
 Multi-organization support
 
-SLA analytics dashboards
+SLA analytics dashboards (UI done in the frontend; move computation to the backend/indexer)
+
+close_order instruction to reclaim per-order rent (required before charging; see pricing-and-roi.md)
 
 Enterprise audit exports
 
