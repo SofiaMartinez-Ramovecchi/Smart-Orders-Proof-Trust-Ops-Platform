@@ -18,8 +18,9 @@ import {
 import { ApiError, badRequest, conflict, forbidden, unauthorized } from '@/common/api-error';
 import { SessionService } from './session.service';
 import { presentIdentity } from './identity.presenter';
+import { DEFAULT_PLAN, founderRoles, PLAN_IDS, planRules } from '@/common/plans';
 
-export const PLAN_IDS = ['inicial', 'profesional', 'empresa'];
+export { PLAN_IDS } from '@/common/plans';
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MS = 15 * 60 * 1000;
 const TRIAL_DAYS = 14;
@@ -74,7 +75,7 @@ export class AccountsService {
     if (!isValidEmail(email)) throw badRequest('EMAIL_INVALID', 'Revisá el email: parece que le falta algo.');
     const problem = passwordProblem(input.password);
     if (problem) throw badRequest('WEAK_PASSWORD', problem);
-    const planId = typeof input.plan === 'string' && PLAN_IDS.includes(input.plan) ? input.plan : 'profesional';
+    const planId = typeof input.plan === 'string' && PLAN_IDS.includes(input.plan) ? input.plan : DEFAULT_PLAN;
     await this.assertEmailFree(email);
 
     const now = new Date();
@@ -93,7 +94,7 @@ export class AccountsService {
       name,
       email,
       passwordHash: await this.hasher.hash(input.password as string),
-      roles: ['admin', 'manager', 'customer'],
+      roles: founderRoles(planRules(planId)),
       orgId: org.id,
       status: 'active',
       sessionVersion: 0,

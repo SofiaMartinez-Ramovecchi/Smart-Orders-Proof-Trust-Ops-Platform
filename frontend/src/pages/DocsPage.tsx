@@ -285,7 +285,7 @@ const SECTIONS: Section[] = [
           </tr>
           <tr>
             <td>Backend: ingreso con email o billetera, permisos, equipo, pedidos</td>
-            <td>Funciona (datos en memoria; base de datos pendiente)</td>
+            <td>Funciona, con PostgreSQL (sin base configurada, en memoria)</td>
           </tr>
           <tr>
             <td>Conexión backend ↔ blockchain</td>

@@ -7,6 +7,13 @@ import { isEmail, passwordProblem } from '@/lib/password';
 import { useToast } from '@/components/Toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PasswordField } from './AuthPages';
+import { PLANS, SELF_SERVE, type Plan } from '@/lib/pricing';
+
+/** Role availability for the company's plan: null when included, else the plan that adds it. */
+function roleGate(plan: Plan | null, r: Role): Plan | null {
+  if (!plan || r === 'customer' || (plan.staffRoles as Role[]).includes(r)) return null;
+  return SELF_SERVE.find((p) => (p.staffRoles as Role[]).includes(r)) ?? null;
+}
 
 /* =========================== Mi perfil =========================== */
 
@@ -140,10 +147,22 @@ export function TeamPage() {
   const [busy, setBusy] = useState(false);
   const [inv, setInv] = useState({ name: '', email: '', role: 'finance' as Role });
   const [lastInvite, setLastInvite] = useState<Member | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
 
   const load = () => gateway.members(session!.token).then(setMembers, (e) => toast('error', e.message));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void load(), []);
+  useEffect(() => {
+    gateway.subscription(session!.token).then(
+      (sub) => {
+        const p = PLANS.find((x) => x.id === sub.planId) ?? null;
+        setPlan(p);
+        if (p && roleGate(p, 'finance')) setInv((i) => ({ ...i, role: p.staffRoles[0] ?? 'customer' }));
+      },
+      () => setPlan(null),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const invite = async (e: FormEvent) => {
     e.preventDefault();
@@ -151,7 +170,7 @@ export function TeamPage() {
     try {
       const m = await gateway.invite(session!.token, inv);
       setLastInvite(m);
-      setInv({ name: '', email: '', role: 'finance' });
+      setInv({ name: '', email: '', role: roleGate(plan, 'finance') ? (plan?.staffRoles[0] ?? 'customer') : 'finance' });
       await load();
       toast('ok', `Invitamos a ${m.name}.`);
     } catch (err) {
@@ -214,12 +233,21 @@ export function TeamPage() {
           <div className="field">
             <label htmlFor="i-role">¿Qué va a hacer?</label>
             <select id="i-role" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>
-              {ASSIGNABLE.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABEL[r]} — {ROLE_DESCRIPTION[r]}
-                </option>
-              ))}
+              {ASSIGNABLE.map((r) => {
+                const up = roleGate(plan, r);
+                return (
+                  <option key={r} value={r} disabled={!!up}>
+                    {ROLE_LABEL[r]} — {up ? `desde el plan ${up.name}` : ROLE_DESCRIPTION[r]}
+                  </option>
+                );
+              })}
             </select>
+            {plan && (
+              <p className="field__hint">
+                Tu plan {plan.name} incluye {plan.users === 'ilimitados' ? 'personas ilimitadas' : plan.users === 1 ? '1 persona' : `${plan.users} personas`}. Los clientes
+                siempre son gratis.
+              </p>
+            )}
           </div>
         </div>
         <button className="btn btn--primary btn--lg" disabled={busy}>
@@ -304,18 +332,22 @@ export function TeamPage() {
       >
         <fieldset className="roles-pick">
           <legend className="sr-only">Permisos</legend>
-          {ASSIGNABLE.map((r) => (
-            <label key={r} className="check">
-              <input
-                type="checkbox"
-                checked={roles.includes(r)}
-                onChange={(e) => setRoles((rs) => (e.target.checked ? [...rs, r] : rs.filter((x) => x !== r)))}
-              />
-              <span>
-                <strong>{ROLE_LABEL[r]}</strong> — {ROLE_DESCRIPTION[r]}
-              </span>
-            </label>
-          ))}
+          {ASSIGNABLE.map((r) => {
+            const up = editing?.roles.includes(r) ? null : roleGate(plan, r);
+            return (
+              <label key={r} className="check">
+                <input
+                  type="checkbox"
+                  checked={roles.includes(r)}
+                  disabled={!!up}
+                  onChange={(e) => setRoles((rs) => (e.target.checked ? [...rs, r] : rs.filter((x) => x !== r)))}
+                />
+                <span>
+                  <strong>{ROLE_LABEL[r]}</strong> — {up ? <em>desde el plan {up.name}</em> : ROLE_DESCRIPTION[r]}
+                </span>
+              </label>
+            );
+          })}
         </fieldset>
         <p className="muted">Los cambios se aplican al instante: la persona vuelve a ingresar con sus nuevos permisos.</p>
       </ConfirmDialog>

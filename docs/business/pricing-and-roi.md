@@ -193,7 +193,7 @@ Los escenarios A a C se calcularon con las fórmulas de arriba y son reproducibl
 
 ## 7. Propuesta: precios más baratos que igual dan ROI (pendiente de aprobación)
 
-> **Reemplazada** por [`plans-low-cost.md`](plans-low-cost.md) (planes de USD 1 a USD 40, SOL a USD 57). Se deja como historial.
+> **Reemplazada** por [`plans-low-cost.md`](plans-low-cost.md) (planes de USD 1 a USD 40, SOL a USD 57), aprobada y aplicada el 14/12/2026. Las §2 a §4 de este documento usan los precios anteriores y quedan como historial.
 
 > Depende del **sellado por lotes** (ADR-010 §4.2). Hasta que esté implementado, los planes vigentes son los de la §2.
 

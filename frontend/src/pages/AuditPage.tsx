@@ -100,7 +100,7 @@ export function AuditPage() {
                           <ShieldCheck size={14} aria-hidden /> {s.code.slice(0, 10)}…{s.code.slice(-6)}
                         </code>
                       ) : (
-                        <span className="muted">pendiente de sello</span>
+                        <span className="muted">guardado, sin sello en este plan</span>
                       )}
                     </td>
                   </tr>

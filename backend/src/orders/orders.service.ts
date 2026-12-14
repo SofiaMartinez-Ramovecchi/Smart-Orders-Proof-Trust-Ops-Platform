@@ -15,7 +15,8 @@ import {
   type Order,
   type OrdersRepository,
 } from '@/orders/domain';
-import { USER_REPOSITORY, type User, type UserRepository } from '@/accounts/domain';
+import { ORGANIZATION_REPOSITORY, USER_REPOSITORY, type OrganizationRepository, type User, type UserRepository } from '@/accounts/domain';
+import { KEY_STEPS, planRules } from '@/common/plans';
 import { badRequest, conflict, forbidden, notFound } from '@/common/api-error';
 
 const actorOf = (u: User): Actor => ({ id: u.id, roles: u.roles, orgId: u.orgId });
@@ -26,7 +27,14 @@ export class OrdersService {
     @Inject(ORDERS_REPOSITORY) private readonly orders: OrdersRepository,
     @Inject(BLOCKCHAIN_PORT) private readonly chain: BlockchainPort,
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(ORGANIZATION_REPOSITORY) private readonly orgs: OrganizationRepository,
   ) {}
+
+  /** «Uno» and «Mini» seal only payment and receipt; the other steps are stored, not sealed. */
+  private async seals(order: Order, status: Order['status']) {
+    const plan = planRules((await this.orgs.findById(order.orgId))?.planId);
+    return plan.sealing === 'completo' || KEY_STEPS.includes(status);
+  }
 
   /** Public shape (contract): no orgId, plus per-actor HATEOAS links. */
   present(order: Order, actor: Actor) {
@@ -90,7 +98,7 @@ export class OrdersService {
       timestamps: { createdAt: new Date().toISOString() },
       proofs: {},
     };
-    order.proofs.Created = await this.chain.recordTransition(order, 'Created');
+    if (await this.seals(order, 'Created')) order.proofs.Created = await this.chain.recordTransition(order, 'Created');
     order = await this.orders.save(order);
     return this.present(order, actorOf(user));
   }
@@ -107,7 +115,9 @@ export class OrdersService {
       if (e instanceof InvalidStateError) throw conflict('INVALID_STATE', e.message);
       throw e;
     }
-    next.proofs = { ...next.proofs, [next.status]: await this.chain.recordTransition(next, next.status) };
+    if (await this.seals(next, next.status)) {
+      next.proofs = { ...next.proofs, [next.status]: await this.chain.recordTransition(next, next.status) };
+    }
     const saved = await this.orders.save(next);
     return this.present(saved, actor);
   }

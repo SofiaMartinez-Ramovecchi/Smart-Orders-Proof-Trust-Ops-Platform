@@ -21,12 +21,12 @@ describe('accounts: only the right people get in', () => {
   });
 
   it('registers a company on a 14-day trial and signs in with the password', async () => {
-    const s = await gw.register({ name: 'Ana', company: 'Mi Pyme', email: 'Ana@Pyme.example', password: PW, plan: 'inicial' });
+    const s = await gw.register({ name: 'Ana', company: 'Mi Pyme', email: 'Ana@Pyme.example', password: PW, plan: 'pyme' });
     expect(s.identity.roles).toContain('admin');
     expect(s.identity._links.billing).toBeDefined();
     const sub = await gw.subscription(s.token);
     expect(sub.status).toBe('trial');
-    expect(sub.planId).toBe('inicial');
+    expect(sub.planId).toBe('pyme');
     const again = await gw.loginWithPassword({ email: 'ana@pyme.example', password: PW });
     expect(again.identity.email).toBe('ana@pyme.example');
   });
@@ -111,14 +111,14 @@ describe('billing and platform', () => {
       cycle: 'annual',
       billing: { legalName: 'B SA', taxCondition: 'Responsable inscripto', email: 'a@b.example' },
     });
-    expect(cs.amountUsd).toBe(1490);
+    expect(cs.amountUsd).toBe(400);
     expect(cs.redirectUrl).toContain(cs.id);
     await gw.completeTestPayment(s.token, cs.id, true);
     const sub = await gw.subscription(s.token);
     expect(sub.status).toBe('active');
     expect(sub.cycle).toBe('annual');
     const invoices = await gw.invoices(s.token);
-    expect(invoices[0]).toMatchObject({ amountUsd: 1490, status: 'paid' });
+    expect(invoices[0]).toMatchObject({ amountUsd: 400, status: 'paid' });
     await expect(gw.completeTestPayment(s.token, cs.id, true)).rejects.toMatchObject({ status: 409 });
   });
 
@@ -146,26 +146,75 @@ describe('billing and platform', () => {
   it('usage projects the period and estimates gains from real volume', () => {
     const now = Date.parse('2026-12-16T00:00:00Z');
     const sub = {
-      planId: 'inicial',
+      planId: 'mini',
       cycle: 'monthly',
       status: 'active',
       cancelAtPeriodEnd: false,
       currentPeriodStart: '2026-12-01T00:00:00Z',
       currentPeriodEnd: '2026-12-31T00:00:00Z',
-      usage: { orders: 100, users: 2 },
+      usage: { orders: 40, users: 2 },
       history: [
-        { month: '2026-11', orders: 0, avgOrderAmount: 0, paidUsd: 49 },
-        { month: '2026-12', orders: 150, avgOrderAmount: 362500, paidUsd: 49 },
+        { month: '2026-11', orders: 0, avgOrderAmount: 0, paidUsd: 3 },
+        { month: '2026-12', orders: 60, avgOrderAmount: 87000, paidUsd: 3 },
       ],
     } as unknown as Subscription;
     const u = usage(sub, now);
-    expect(u.pct).toBeCloseTo(100 / 150);
-    expect(u.projected).toBe(200);
-    expect(u.overageUsd).toBeCloseTo(50 * 0.35);
-    expect(u.nextChargeUsd).toBeCloseTo(49 + 17.5);
+    expect(u.pct).toBeCloseTo(40 / 50);
+    expect(u.projected).toBe(80);
+    expect(u.overageUsd).toBeCloseTo(30 * 0.04);
+    expect(u.nextChargeUsd).toBeCloseTo(3 + 1.2);
     const g = gains(sub.history, GAIN_DEFAULTS);
     expect(g[0].savingsUsd).toBe(0);
-    expect(g[1].savingsUsd).toBeGreaterThan(49);
+    expect(g[1].savingsUsd).toBeGreaterThan(3);
+  });
+});
+
+describe('plans: USD 1 to USD 40', () => {
+  it('the Uno plan: one person does everything, pays yearly, and only payment and receipt are sealed', async () => {
+    const gw = new DemoGateway(null, 0);
+    const s = await gw.register({ name: 'Lu', company: 'Velas Lu', email: 'lu@velas.example', password: PW, plan: 'uno' });
+    expect(s.identity.roles).toEqual(expect.arrayContaining(['admin', 'finance', 'logistics', 'customer']));
+    const sub = await gw.subscription(s.token);
+    expect(sub).toMatchObject({ planId: 'uno', cycle: 'annual' });
+
+    // Customers are free; internal people are not included in Uno.
+    await gw.invite(s.token, { name: 'Clienta', email: 'clienta@velas.example', role: 'customer' });
+    await expect(gw.invite(s.token, { name: 'Ayuda', email: 'ayuda@velas.example', role: 'logistics' })).rejects.toMatchObject({
+      code: 'PLAN_ROLE',
+      message: expect.stringContaining('plan Mini'),
+    });
+
+    // Monthly card billing is not offered for USD 1.
+    const billing = { legalName: 'Lu', taxCondition: 'Monotributo', email: 'lu@velas.example' };
+    await expect(gw.startCheckout(s.token, { planId: 'uno', cycle: 'monthly', billing })).rejects.toMatchObject({ code: 'ANNUAL_ONLY' });
+    expect((await gw.startCheckout(s.token, { planId: 'uno', cycle: 'annual', billing })).amountUsd).toBe(10);
+
+    // Key-step sealing: creation is stored but not sealed; payment and receipt are.
+    const dir = await gw.directory(s.token);
+    const o = await gw.createOrder(s.token, { title: 'Velas', details: '', amount: 5000, finance: dir.finance[0].wallet, logistics: dir.logistics[0].wallet });
+    expect(o.proofs).toEqual({});
+    const paid = await gw.follow(s.token, o._links['mark-paid']);
+    expect(Object.keys(paid.proofs)).toEqual(['Paid']);
+    const shipped = await gw.follow(s.token, paid._links['mark-shipping']);
+    expect(Object.keys(shipped.proofs)).toEqual(['Paid']);
+  });
+
+  it('the Mini plan allows one helper for deliveries, and no more', async () => {
+    const gw = new DemoGateway(null, 0);
+    const s = await gw.register({ name: 'Rosa', company: 'Almacén', email: 'rosa@almacen.example', password: PW, plan: 'mini' });
+    await gw.invite(s.token, { name: 'Juan', email: 'juan@almacen.example', role: 'logistics' });
+    await expect(gw.invite(s.token, { name: 'Otro', email: 'otro@almacen.example', role: 'logistics' })).rejects.toMatchObject({ code: 'PLAN_SEATS' });
+    await expect(gw.invite(s.token, { name: 'Marta', email: 'marta@almacen.example', role: 'finance' })).rejects.toMatchObject({ code: 'PLAN_ROLE' });
+  });
+
+  it('the bigger plans seal every step', async () => {
+    const gw = new DemoGateway(null, 0);
+    const s = await gw.register({ name: 'Ana', company: 'Pyme', email: 'ana@p.example', password: PW, plan: 'emprendedor' });
+    const fin = await gw.invite(s.token, { name: 'Fin', email: 'fin@p.example', role: 'finance' });
+    expect(fin.roles).toEqual(['finance']);
+    await expect(gw.invite(s.token, { name: 'Legal', email: 'legal@p.example', role: 'legal' })).rejects.toMatchObject({ code: 'PLAN_ROLE' });
+    const orders = await gw.listOrders(s.token);
+    expect(orders.some((o) => o.proofs.Created)).toBe(true);
   });
 });
 

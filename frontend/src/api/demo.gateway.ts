@@ -22,7 +22,7 @@ import type {
   SubscriptionStatus,
   BillingCycle,
 } from '@/domain/types';
-import { PLANS, SOL_PRICE_USD } from '@/lib/pricing';
+import { KEY_STEPS, PLANS, SOL_PRICE_USD, type Plan } from '@/lib/pricing';
 import { isEmail, passwordProblem } from '@/lib/password';
 import { FIXED_COSTS_USD, LAMPORTS_PER_TX, RENT_LAMPORTS_PER_ORDER, monthlyEquivalent, platformSeed } from './demo.platform';
 import { GatewayError, type Gateway } from './gateway';
@@ -101,6 +101,23 @@ function mulberry32(seed: number) {
 }
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+/** Keep only the proofs a «clave» plan seals. */
+function keyProofs(proofs: Order['proofs']): Order['proofs'] {
+  const out: Order['proofs'] = {};
+  for (const k of KEY_STEPS) if (proofs[k]) out[k] = proofs[k];
+  return out;
+}
+
+const ROLE_LABEL_ES: Record<Role, string> = {
+  customer: 'Clientes',
+  finance: 'Finanzas',
+  logistics: 'Logística',
+  manager: 'Gerencia',
+  admin: 'Administración',
+  legal: 'Consultoría legal',
+  owner: 'Plataforma',
+};
+
 function fakeSignature(rand: () => number) {
   let s = '';
   for (let i = 0; i < 88; i++) s += B58[Math.floor(rand() * 58)];
@@ -299,7 +316,7 @@ function seedAccounts(now = Date.now()): Accounts {
       number: `A-0001-${String(100 + 7 - i).padStart(8, '0')}`,
       date: addMonths(periodStart, -i + 1),
       description: 'Plan Profesional · mensual',
-      amountUsd: 149,
+      amountUsd: 40,
       status: 'paid',
       billing: org.billing,
       organization: org.name,
@@ -447,13 +464,14 @@ export class DemoGateway implements Gateway {
       throw new GatewayError('Ya existe una cuenta con ese email. Probá ingresar.', 409, 'EMAIL_TAKEN');
     }
     const now = new Date().toISOString();
-    const planId = PLANS.some((p) => p.id === input.plan && p.id !== 'empresa') ? input.plan! : 'profesional';
+    const chosen = PLANS.find((p) => p.id === input.plan && !p.custom) ?? PLANS.find((p) => p.highlighted)!;
+    const planId = chosen.id;
     const trialEnd = new Date(Date.now() + TRIAL_DAYS * DAY).toISOString();
     const org: DemoOrg = {
       id: randomId('org-'),
       name: input.company.trim(),
       planId,
-      cycle: 'monthly',
+      cycle: chosen.annualOnly ? 'annual' : 'monthly',
       status: 'trial',
       trialEndsAt: trialEnd,
       createdAt: now,
@@ -467,7 +485,8 @@ export class DemoGateway implements Gateway {
       wallet: randomWallet(),
       name: input.name.trim(),
       email,
-      roles: ['admin', 'manager', 'customer'],
+      // In the small plans the owner does everything: charges and ships too.
+      roles: chosen.staffRoles.includes('finance') ? ['admin', 'manager', 'customer'] : ['admin', 'manager', 'customer', 'finance', 'logistics'],
       orgId: org.id,
       status: 'active',
       salt,
@@ -477,13 +496,52 @@ export class DemoGateway implements Gateway {
     };
     this.acc.orgs.push(org);
     this.acc.users.push(user);
-    this.copySampleOrders(org.id, user);
+    this.copySampleOrders(org.id, user, chosen);
     this.save();
     return this.sessionFor(user);
   }
 
+  private planOf(orgId: string | undefined): Plan {
+    const org = this.acc.orgs.find((o) => o.id === orgId);
+    return PLANS.find((p) => p.id === org?.planId) ?? PLANS.find((p) => p.id === 'profesional')!;
+  }
+
+  /** Small plans («Uno», «Mini») seal only the two key steps: payment and receipt. */
+  private sealsEvery(orgId: string | undefined) {
+    return this.planOf(orgId).sealing === 'completo';
+  }
+
+  /**
+   * Plan limits for internal people (customers are free and unlimited).
+   * `newSeat`: the change adds one more internal person.
+   */
+  private checkPlanAllows(orgId: string | undefined, roles: Role[], newSeat: boolean) {
+    const plan = this.planOf(orgId);
+    const upgrade = PLANS.find((p) => !p.custom && roles.every((r) => r === 'customer' || (p.staffRoles as Role[]).includes(r)));
+    const missing = roles.find((r) => r !== 'customer' && !(plan.staffRoles as Role[]).includes(r));
+    if (missing) {
+      throw new GatewayError(
+        `Tu plan ${plan.name} no incluye personas de ${ROLE_LABEL_ES[missing]}.${upgrade ? ` Se suma desde el plan ${upgrade.name}.` : ''}`,
+        403,
+        'PLAN_ROLE',
+      );
+    }
+    if (newSeat && typeof plan.users === 'number') {
+      const staff = this.acc.users.filter(
+        (x) => x.orgId === orgId && x.status !== 'disabled' && x.roles.some((r) => r !== 'customer'),
+      ).length;
+      if (staff >= plan.users) {
+        throw new GatewayError(
+          `Tu plan ${plan.name} incluye ${plan.users === 1 ? '1 persona' : `${plan.users} personas`}. Para sumar más, pasate a un plan más grande. Los clientes siempre son gratis.`,
+          403,
+          'PLAN_SEATS',
+        );
+      }
+    }
+  }
+
   /** New companies start with sample orders so the dashboard is not empty. */
-  private copySampleOrders(orgId: string, owner: DemoUser) {
+  private copySampleOrders(orgId: string, owner: DemoUser, plan: Plan) {
     const sample = seedOrders(Date.now(), orgId.length * 7 + 3, 45);
     let n = Math.max(1000, ...this.orders.map((o) => o.number));
     for (const [i, o] of sample.entries()) {
@@ -493,6 +551,7 @@ export class DemoGateway implements Gateway {
         number: ++n,
         orgId,
         parties: i % 4 === 0 ? { ...o.parties, customer: { wallet: owner.wallet, name: owner.name } } : o.parties,
+        proofs: plan.sealing === 'completo' ? o.proofs : keyProofs(o.proofs),
       });
     }
   }
@@ -700,7 +759,7 @@ export class DemoGateway implements Gateway {
       status: 'Created',
       parties: { customer: { wallet: u.wallet, name: u.name }, finance, logistics },
       timestamps: { createdAt: new Date().toISOString() },
-      proofs: { Created: fakeSignature(this.rand) },
+      proofs: this.sealsEvery(u.orgId) ? { Created: fakeSignature(this.rand) } : {},
       orgId: u.orgId ?? 'org-demo',
     };
     this.orders.push(order);
@@ -722,7 +781,7 @@ export class DemoGateway implements Gateway {
     const a = ACTIONS[rel];
     o.status = a.to;
     o.timestamps[a.stamp] = new Date().toISOString();
-    o.proofs[a.to] = fakeSignature(this.rand);
+    if (this.sealsEvery(o.orgId) || (KEY_STEPS as readonly string[]).includes(a.to)) o.proofs[a.to] = fakeSignature(this.rand);
     this.save();
     return this.present(u, o);
   }
@@ -876,7 +935,10 @@ export class DemoGateway implements Gateway {
     const org = this.org(u);
     const plan = PLANS.find((p) => p.id === req.planId);
     if (!plan) throw new GatewayError('Elegí un plan.', 400, 'PLAN_INVALID');
-    if (plan.id === 'empresa') throw new GatewayError('El plan Empresa se contrata hablando con ventas.', 400, 'SALES_REQUIRED');
+    if (plan.custom) throw new GatewayError('El plan Empresa se contrata hablando con ventas.', 400, 'SALES_REQUIRED');
+    if (plan.annualOnly && req.cycle !== 'annual') {
+      throw new GatewayError(`El plan ${plan.name} se paga una vez por año.`, 400, 'ANNUAL_ONLY');
+    }
     if (!req.billing.legalName.trim()) throw new GatewayError('Escribí el nombre o la razón social para la factura.', 400, 'BILLING_NAME');
     if (!isEmail(req.billing.email)) throw new GatewayError('Revisá el email de facturación.', 400, 'BILLING_EMAIL');
     const amount = req.cycle === 'annual' ? plan.monthlyUsd * 10 : plan.monthlyUsd;
@@ -980,6 +1042,7 @@ export class DemoGateway implements Gateway {
     if (!isEmail(email)) throw new GatewayError('Revisá el email.', 400, 'EMAIL_INVALID');
     if (!ASSIGNABLE.includes(input.role)) throw new GatewayError('Elegí qué va a hacer esa persona.', 400, 'ROLE_INVALID');
     if (this.acc.users.some((x) => x.email === email)) throw new GatewayError('Ya hay una cuenta con ese email.', 409, 'EMAIL_TAKEN');
+    if (input.role !== 'customer') this.checkPlanAllows(u.orgId, [input.role], true);
     const token_ = randomId('inv_');
     const m: DemoUser = {
       id: randomId('usr-'),
@@ -1011,6 +1074,8 @@ export class DemoGateway implements Gateway {
     if (!m) throw new GatewayError('No encontramos a esa persona.', 404, 'NOT_FOUND');
     const roles = [...new Set(input.roles)].filter((r) => ASSIGNABLE.includes(r));
     if (!roles.length) throw new GatewayError('Elegí al menos un permiso.', 400, 'ROLES_REQUIRED');
+    const added = roles.filter((r) => r !== 'customer' && !m.roles.includes(r));
+    if (added.length) this.checkPlanAllows(u.orgId, added, !m.roles.some((r) => r !== 'customer'));
     if (m.roles.includes('admin') && !roles.includes('admin') && this.adminsLeft(u.orgId, m.id) === 0) {
       throw new GatewayError('Tiene que quedar al menos una persona que administre la empresa.', 409, 'LAST_ADMIN');
     }

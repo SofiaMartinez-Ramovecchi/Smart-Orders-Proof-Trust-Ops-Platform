@@ -122,10 +122,18 @@ export function OrderDetailPage({ id }: { id: string }) {
             <summary>
               <ShieldCheck size={24} aria-hidden /> Ver los sellos de cada paso
             </summary>
-            <p className="muted">
-              Cada paso quedó sellado con fecha, hora y quién lo hizo, en un registro que nadie puede modificar, ni siquiera nosotros. Cualquiera puede verificarlo con el
-              código de cada paso (<a href="#/docs/verificar">cómo verificar</a>).
-            </p>
+            {order.proofs.Created ? (
+              <p className="muted">
+                Cada paso quedó sellado con fecha, hora y quién lo hizo, en un registro que nadie puede modificar, ni siquiera nosotros. Cualquiera puede verificarlo con el
+                código de cada paso (<a href="#/docs/verificar">cómo verificar</a>).
+              </p>
+            ) : (
+              <p className="muted">
+                En este plan se sellan los dos momentos que importan en un reclamo: <strong>el cobro</strong> y <strong>la recepción</strong>. Los demás pasos quedan
+                guardados con fecha y persona. Cualquiera puede verificar los sellos con su código (<a href="#/docs/verificar">cómo verificar</a>).
+              </p>
+            )}
+            {!Object.keys(order.proofs).length && <p>Todavía no hay pasos sellados en este pedido.</p>}
             <ul className="proof__list">
               {WORKFLOW.filter((s) => order.proofs[s]).map((s) => {
                 const stamp = STAMP[s];

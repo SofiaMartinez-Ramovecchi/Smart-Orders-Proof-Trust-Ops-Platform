@@ -27,28 +27,33 @@ type SeedOrg = {
 };
 
 const SEED: SeedOrg[] = [
-  { id: 'o-01', name: 'Distribuidora Norte', planId: 'profesional', cycle: 'annual', status: 'active', monthsAgo: 11, base: 380, growth: 0.06, users: 14 },
+  { id: 'o-01', name: 'Distribuidora Norte', planId: 'profesional', cycle: 'annual', status: 'active', monthsAgo: 11, base: 900, growth: 0.06, users: 14 },
   { id: 'o-02', name: 'Mayorista El Puente', planId: 'empresa', cycle: 'annual', status: 'active', monthsAgo: 10, base: 3600, growth: 0.04, users: 48 },
-  { id: 'o-03', name: 'Ferretería Industrial Sur', planId: 'inicial', cycle: 'monthly', status: 'active', monthsAgo: 9, base: 80, growth: 0.07, users: 4 },
-  { id: 'o-04', name: 'Panificadora San Roque', planId: 'inicial', cycle: 'monthly', status: 'active', monthsAgo: 8, base: 110, growth: 0.03, users: 5 },
-  { id: 'o-05', name: 'Logística Andina', planId: 'profesional', cycle: 'monthly', status: 'active', monthsAgo: 8, base: 520, growth: 0.08, users: 19 },
-  { id: 'o-06', name: 'Insumos Médicos Litoral', planId: 'profesional', cycle: 'annual', status: 'active', monthsAgo: 7, base: 300, growth: 0.05, users: 11 },
-  { id: 'o-07', name: 'Librería Escolar Centro', planId: 'inicial', cycle: 'monthly', status: 'canceled', monthsAgo: 7, churnMonthsAgo: 3, base: 40, growth: 0.0, users: 2 },
-  { id: 'o-08', name: 'Bebidas del Valle', planId: 'profesional', cycle: 'monthly', status: 'past_due', monthsAgo: 6, base: 640, growth: 0.04, users: 16 },
-  { id: 'o-09', name: 'Corralón Los Álamos', planId: 'inicial', cycle: 'annual', status: 'active', monthsAgo: 5, base: 120, growth: 0.04, users: 5 },
-  { id: 'o-10', name: 'Textil Patagonia', planId: 'profesional', cycle: 'monthly', status: 'active', monthsAgo: 4, base: 210, growth: 0.1, users: 9 },
-  { id: 'o-11', name: 'Agroinsumos Pampa', planId: 'empresa', cycle: 'monthly', status: 'active', monthsAgo: 3, base: 4800, growth: 0.05, users: 61 },
-  { id: 'o-12', name: 'Farmacias Unidas', planId: 'profesional', cycle: 'monthly', status: 'active', monthsAgo: 2, base: 880, growth: 0.06, users: 22 },
-  { id: 'o-13', name: 'Electricidad Oeste', planId: 'inicial', cycle: 'monthly', status: 'trial', monthsAgo: 0, base: 60, growth: 0, users: 3 },
-  { id: 'o-14', name: 'Café de Especialidad Tostado', planId: 'inicial', cycle: 'monthly', status: 'trial', monthsAgo: 0, base: 35, growth: 0, users: 2 },
+  { id: 'o-03', name: 'Ferretería Industrial Sur', planId: 'pyme', cycle: 'monthly', status: 'active', monthsAgo: 9, base: 260, growth: 0.07, users: 6 },
+  { id: 'o-04', name: 'Panificadora San Roque', planId: 'emprendedor', cycle: 'monthly', status: 'active', monthsAgo: 8, base: 110, growth: 0.03, users: 4 },
+  { id: 'o-05', name: 'Logística Andina', planId: 'profesional', cycle: 'monthly', status: 'active', monthsAgo: 8, base: 1100, growth: 0.05, users: 19 },
+  { id: 'o-06', name: 'Insumos Médicos Litoral', planId: 'pyme', cycle: 'annual', status: 'active', monthsAgo: 7, base: 300, growth: 0.05, users: 9 },
+  { id: 'o-07', name: 'Librería Escolar Centro', planId: 'mini', cycle: 'monthly', status: 'canceled', monthsAgo: 7, churnMonthsAgo: 3, base: 30, growth: 0.0, users: 2 },
+  { id: 'o-08', name: 'Bebidas del Valle', planId: 'pyme', cycle: 'monthly', status: 'past_due', monthsAgo: 6, base: 420, growth: 0.04, users: 8 },
+  { id: 'o-09', name: 'Corralón Los Álamos', planId: 'emprendedor', cycle: 'annual', status: 'active', monthsAgo: 5, base: 120, growth: 0.04, users: 4 },
+  { id: 'o-10', name: 'Textil Patagonia', planId: 'pyme', cycle: 'monthly', status: 'active', monthsAgo: 4, base: 210, growth: 0.1, users: 7 },
+  { id: 'o-11', name: 'Velas Artesanales Luna', planId: 'uno', cycle: 'annual', status: 'active', monthsAgo: 6, base: 10, growth: 0.05, users: 1 },
+  { id: 'o-12', name: 'Farmacias Unidas', planId: 'profesional', cycle: 'monthly', status: 'active', monthsAgo: 2, base: 1300, growth: 0.06, users: 22 },
+  { id: 'o-13', name: 'Almacén Doña Rosa', planId: 'mini', cycle: 'monthly', status: 'active', monthsAgo: 5, base: 40, growth: 0.04, users: 2 },
+  { id: 'o-14', name: 'Café de Especialidad Tostado', planId: 'uno', cycle: 'annual', status: 'trial', monthsAgo: 0, base: 12, growth: 0, users: 1 },
+  { id: 'o-15', name: 'Electricidad Oeste', planId: 'mini', cycle: 'monthly', status: 'trial', monthsAgo: 0, base: 45, growth: 0, users: 2 },
 ];
 
 const plan = (id: string) => PLANS.find((p) => p.id === id) ?? PLANS[0];
 
+/** SAMPLE contract price for "Empresa a medida" (negotiated per customer). */
+export const CUSTOM_CONTRACT_USD = 120;
+
 /** Monthly-equivalent base price (annual billed = 10 months / 12). */
 export function monthlyEquivalent(planId: string, cycle: BillingCycle) {
   const p = plan(planId);
-  return cycle === 'annual' ? (p.monthlyUsd * ANNUAL_MONTHS_PAID) / 12 : p.monthlyUsd;
+  const list = p.custom ? CUSTOM_CONTRACT_USD : p.monthlyUsd;
+  return cycle === 'annual' ? (list * ANNUAL_MONTHS_PAID) / 12 : list;
 }
 
 function ordersAt(o: SeedOrg, monthsAgo: number) {

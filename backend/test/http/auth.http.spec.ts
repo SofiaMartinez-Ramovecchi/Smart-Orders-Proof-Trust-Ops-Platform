@@ -51,7 +51,7 @@ describe('Auth HTTP', () => {
 
   describe('register & password login', () => {
     it('registers a company on a 14-day trial; the creator administers it', async () => {
-      const { body } = await register(app, { plan: 'inicial' });
+      const { body } = await register(app, { plan: 'pyme' });
       expect(body.identity.roles).toEqual(['admin', 'manager', 'customer']);
       expect(body.identity.organization.name).toMatch(/^Empresa/);
       expect(body._links.billing).toBeDefined();

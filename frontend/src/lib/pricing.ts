@@ -6,15 +6,29 @@
  * calculator. The output is an estimate, never a promise.
  */
 
-export type PlanId = 'inicial' | 'profesional' | 'empresa';
+export type PlanId = 'uno' | 'mini' | 'emprendedor' | 'pyme' | 'profesional' | 'empresa';
+
+/** Internal roles a company can invite people for (customers are always free and unlimited). */
+export type StaffRole = 'finance' | 'logistics' | 'manager' | 'admin' | 'legal';
 
 export type Plan = {
   id: PlanId;
   name: string;
-  monthlyUsd: number; // list price, monthly billing
-  includedOrders: number; // per month; Infinity = negotiated
+  monthlyUsd: number; // list price, monthly billing (0 for custom plans)
+  includedOrders: number; // per month
+  /** Internal people (customers, suppliers and drivers are free and do not count). */
   users: number | 'ilimitados';
   overagePerOrderUsd: number;
+  /** Small plans stop being offered above this volume (double the included orders). */
+  maxOrders?: number;
+  /** 'clave': only "cobro confirmado" and "recibido conforme" are sealed; 'completo': every step. */
+  sealing: 'clave' | 'completo';
+  /** Roles the company can invite people for, besides customers. */
+  staffRoles: StaffRole[];
+  /** Too small for monthly card fees: billed yearly (or monthly in pesos, not in the demo). */
+  annualOnly?: boolean;
+  /** Price negotiated with sales; never self-serve. */
+  custom?: boolean;
   pitch: string;
   features: string[];
   highlighted?: boolean;
@@ -23,65 +37,133 @@ export type Plan = {
 /** Annual billing: 2 months free. */
 export const ANNUAL_MONTHS_PAID = 10;
 
+/** Steps sealed in the "clave" plans: the two that settle a dispute. */
+export const KEY_STEPS = ['Paid', 'Received'] as const;
+
+/** Prices approved in docs/business/plans-low-cost.md (Dec 2026). */
 export const PLANS: Plan[] = [
   {
-    id: 'inicial',
-    name: 'Inicial',
-    monthlyUsd: 49,
+    id: 'uno',
+    name: 'Uno',
+    monthlyUsd: 1,
+    includedOrders: 15,
+    users: 1,
+    overagePerOrderUsd: 0.05,
+    maxOrders: 30,
+    sealing: 'clave',
+    staffRoles: [],
+    annualOnly: true,
+    pitch: 'Para quien vende solo o sola y quiere un comprobante de cada venta.',
+    features: [
+      'Hasta 15 pedidos por mes',
+      '1 persona: vos hacés todo',
+      'Tus clientes entran gratis',
+      'Comprobante imborrable del cobro y de la entrega',
+      'Se paga una vez por año',
+    ],
+  },
+  {
+    id: 'mini',
+    name: 'Mini',
+    monthlyUsd: 3,
+    includedOrders: 50,
+    users: 2,
+    overagePerOrderUsd: 0.04,
+    maxOrders: 100,
+    sealing: 'clave',
+    staffRoles: ['logistics'],
+    pitch: 'Para el comercio de barrio con alguien que ayuda con los envíos.',
+    features: [
+      'Hasta 50 pedidos por mes',
+      '2 personas: vos y quien entrega',
+      'Tus clientes entran gratis',
+      'Comprobante imborrable del cobro y de la entrega',
+    ],
+  },
+  {
+    id: 'emprendedor',
+    name: 'Emprendedor',
+    monthlyUsd: 9,
     includedOrders: 150,
-    users: 5,
-    overagePerOrderUsd: 0.35,
-    pitch: 'Para comercios que quieren dejar de discutir por pedidos.',
+    users: 4,
+    overagePerOrderUsd: 0.03,
+    sealing: 'completo',
+    staffRoles: ['finance', 'logistics'],
+    pitch: 'Para talleres y distribuidoras chicas con Finanzas y Logística.',
     features: [
       'Hasta 150 pedidos por mes',
-      'Hasta 5 personas',
-      'Seguimiento paso a paso con firma digital',
-      'Comprobante verificable de cada paso',
-      'Tablero con los números del mes',
+      'Hasta 4 personas',
+      'Cada paso queda sellado',
+      'Personas de Finanzas y Logística',
+      'Tablero simple del mes',
+    ],
+  },
+  {
+    id: 'pyme',
+    name: 'Pyme',
+    monthlyUsd: 19,
+    includedOrders: 500,
+    users: 10,
+    overagePerOrderUsd: 0.02,
+    sealing: 'completo',
+    staffRoles: ['finance', 'logistics', 'manager', 'admin', 'legal'],
+    highlighted: true,
+    pitch: 'Para pymes que quieren ver qué se traba y tener respaldo legal.',
+    features: [
+      'Hasta 500 pedidos por mes',
+      'Hasta 10 personas',
+      'Todo lo del plan Emprendedor',
+      'Gerencia con tablero completo',
+      'Consultoría legal con historial imborrable',
+      'Planillas para auditoría',
     ],
   },
   {
     id: 'profesional',
     name: 'Profesional',
-    monthlyUsd: 149,
-    includedOrders: 1000,
+    monthlyUsd: 40,
+    includedOrders: 1500,
     users: 25,
-    overagePerOrderUsd: 0.2,
-    pitch: 'Para equipos con Finanzas y Logística que necesitan ver qué se traba.',
-    highlighted: true,
+    overagePerOrderUsd: 0.015,
+    sealing: 'completo',
+    staffRoles: ['finance', 'logistics', 'manager', 'admin', 'legal'],
+    pitch: 'Para la pyme grande con mucho movimiento.',
     features: [
-      'Hasta 1.000 pedidos por mes',
+      'Hasta 1.500 pedidos por mes',
       'Hasta 25 personas',
-      'Todo lo del plan Inicial',
-      'Tablero completo: tiempos por paso y cuellos de botella',
+      'Todo lo del plan Pyme',
+      'Evidencia legal descargable de cada pedido',
       'Alertas de pedidos demorados',
-      'Exportación a planilla para auditoría',
       'Soporte prioritario',
     ],
   },
   {
     id: 'empresa',
     name: 'Empresa',
-    monthlyUsd: 490,
+    monthlyUsd: 0,
     includedOrders: 5000,
     users: 'ilimitados',
-    overagePerOrderUsd: 0.1,
-    pitch: 'Para operaciones con varias empresas, sucursales o proveedores.',
+    overagePerOrderUsd: 0.01,
+    sealing: 'completo',
+    staffRoles: ['finance', 'logistics', 'manager', 'admin', 'legal'],
+    custom: true,
+    pitch: 'Para más de 1.500 pedidos, varias sucursales o integración con tu sistema.',
     features: [
-      'Desde 5.000 pedidos por mes (volumen a medida)',
+      'Volumen a medida',
       'Personas ilimitadas',
-      'Varias organizaciones y sucursales',
-      'Integración con tu ERP por API',
-      'Ingreso corporativo (SSO)',
-      'Acuerdo de nivel de servicio (SLA) y auditoría exportable',
-      'Implementación acompañada',
+      'Varias sucursales',
+      'Integración por API e ingreso corporativo',
+      'Acuerdo de nivel de servicio (SLA)',
     ],
   },
 ];
 
+/** Self-serve plans (what checkout and the calculator can offer). */
+export const SELF_SERVE = PLANS.filter((p) => !p.custom);
+
 /** Cheapest plan for a monthly volume (overage included). */
 export function recommendPlan(ordersPerMonth: number): { plan: Plan; monthlyUsd: number } {
-  const options = PLANS.map((plan) => ({ plan, monthlyUsd: planCost(plan, ordersPerMonth) }));
+  const options = SELF_SERVE.filter((p) => !p.maxOrders || ordersPerMonth <= p.maxOrders).map((plan) => ({ plan, monthlyUsd: planCost(plan, ordersPerMonth) }));
   return options.reduce((best, o) => (o.monthlyUsd < best.monthlyUsd ? o : best));
 }
 
@@ -149,4 +231,4 @@ export function roi(i: RoiInput): RoiResult {
 }
 
 /** SOL price used to show network costs in USD. ASSUMPTION — editable in the owner view. */
-export const SOL_PRICE_USD = 150;
+export const SOL_PRICE_USD = 57;

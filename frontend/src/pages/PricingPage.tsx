@@ -26,8 +26,6 @@ export function PricingPage() {
   const [input, setInput] = useState<RoiInput>(ROI_DEFAULTS);
   const r = useMemo(() => roi(input), [input]);
 
-  const price = (monthly: number) => (annual ? (monthly * ANNUAL_MONTHS_PAID) / 12 : monthly);
-
   return (
     <main className="container page page--wide pricing">
       <a href="#/" className="back">
@@ -55,13 +53,25 @@ export function PricingPage() {
               {p.name}
             </h2>
             <p className="plan__pitch">{p.pitch}</p>
-            <p className="plan__price">
-              {p.id === 'empresa' && <span className="plan__from">desde </span>}
-              <strong>{usd.format(price(p.monthlyUsd))}</strong>
-              <span> / mes</span>
-            </p>
+            {p.custom ? (
+              <p className="plan__price">
+                <strong>A medida</strong>
+              </p>
+            ) : (
+              <p className="plan__price">
+                <strong>{usd.format(p.monthlyUsd)}</strong>
+                <span> / mes</span>
+              </p>
+            )}
             <p className="muted plan__billing">
-              {annual ? `${usd.format(p.monthlyUsd * ANNUAL_MONTHS_PAID)} por año` : 'Facturado mes a mes'} · USD + impuestos
+              {p.custom
+                ? 'Precio según volumen y sucursales'
+                : p.annualOnly
+                  ? `${usd.format(p.monthlyUsd * ANNUAL_MONTHS_PAID)} por año, en un solo pago`
+                  : annual
+                    ? `${usd.format(p.monthlyUsd * ANNUAL_MONTHS_PAID)} por año (2 meses gratis)`
+                    : 'Facturado mes a mes'}{' '}
+              · USD + impuestos
             </p>
             <ul className="plan__features">
               {p.features.map((f) => (
@@ -71,17 +81,18 @@ export function PricingPage() {
               ))}
             </ul>
             <p className="muted plan__overage">Pedido extra: {usd2.format(p.overagePerOrderUsd)}</p>
+
             <a
               className={`btn btn--lg btn--block ${p.highlighted ? 'btn--primary' : 'btn--ghost'}`}
-              href={p.id === 'empresa' ? (SALES_EMAIL ? `mailto:${SALES_EMAIL}?subject=Smart%20Orders%20Empresa` : '#/planes') : session?.identity._links.billing ? `#/checkout?plan=${p.id}` : `#/registro?plan=${p.id}`}
+              href={p.custom ? (SALES_EMAIL ? `mailto:${SALES_EMAIL}?subject=Smart%20Orders%20Empresa` : '#/planes') : session?.identity._links.billing ? `#/checkout?plan=${p.id}` : `#/registro?plan=${p.id}`}
               onClick={(e) => {
-                if (p.id === 'empresa' && !SALES_EMAIL) {
+                if (p.custom && !SALES_EMAIL) {
                   e.preventDefault();
                   document.getElementById('contacto')?.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
             >
-              {p.id === 'empresa' ? 'Hablar con ventas' : 'Probar 14 días gratis'}
+              {p.custom ? 'Hablar con ventas' : 'Probar 14 días gratis'}
             </a>
           </section>
         ))}

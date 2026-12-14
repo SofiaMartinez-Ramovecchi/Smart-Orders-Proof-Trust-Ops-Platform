@@ -12,6 +12,6 @@ export class ApiError extends HttpException {
 
 export const badRequest = (code: string, message: string) => new ApiError(400, code, message);
 export const unauthorized = (code: string, message: string) => new ApiError(401, code, message);
-export const forbidden = (message = 'No tenés permiso para hacer esto.') => new ApiError(403, 'FORBIDDEN', message);
+export const forbidden = (message = 'No tenés permiso para hacer esto.', code = 'FORBIDDEN') => new ApiError(403, code, message);
 export const notFound = (message: string) => new ApiError(404, 'NOT_FOUND', message);
 export const conflict = (code: string, message: string) => new ApiError(409, code, message);

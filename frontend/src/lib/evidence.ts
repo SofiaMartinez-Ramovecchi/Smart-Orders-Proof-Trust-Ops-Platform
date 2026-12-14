@@ -71,7 +71,7 @@ export function auditTrail(orders: Order[]): AuditStep[] {
 export function auditCsv(steps: AuditStep[]) {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const head = ['Fecha y hora (UTC)', 'Pedido N.º', 'Pedido', 'Cliente', 'Paso', 'Lo hizo', 'Rol', 'Código de verificación'];
-  const rows = steps.map((s) => [s.at, s.orderNumber, s.orderTitle, s.customer, s.stepLabel, s.by, s.role, s.code ?? 'pendiente de sello']);
+  const rows = steps.map((s) => [s.at, s.orderNumber, s.orderTitle, s.customer, s.stepLabel, s.by, s.role, s.code ?? 'sin sello en este plan']);
   return '﻿' + [head, ...rows].map((r) => r.map(q).join(';')).join('\r\n');
 }
 

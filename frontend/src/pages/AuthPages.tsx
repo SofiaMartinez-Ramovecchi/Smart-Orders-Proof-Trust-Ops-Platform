@@ -219,7 +219,7 @@ export function DemoPage() {
 
 export function SignUpPage() {
   const { register, step, error, clearError } = useAuth();
-  const plan = PLANS.find((p) => p.id === hashQuery().get('plan') && p.id !== 'empresa') ?? PLANS.find((p) => p.highlighted)!;
+  const plan = PLANS.find((p) => p.id === hashQuery().get('plan') && !p.custom) ?? PLANS.find((p) => p.highlighted)!;
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');

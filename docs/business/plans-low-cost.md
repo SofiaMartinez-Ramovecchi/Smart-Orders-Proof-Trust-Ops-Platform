@@ -1,7 +1,8 @@
 # Planes accesibles: de USD 1 a USD 40 por mes (propuesta)
 
-> **Estado:** propuesta para aprobar. **Reemplaza** a la §7 de `pricing-and-roi.md`.
-> No cambia los precios de la app todavía. Depende del **sellado por lotes** (ADR-010 §4.2).
+> **Estado:** **aprobada el 14/12/2026 y aplicada en la app.** **Reemplaza** a la §7 de `pricing-and-roi.md`.
+> El catálogo vive en `frontend/src/lib/pricing.ts`; las reglas que valida el servidor (personas, roles, qué se sella), en `backend/src/common/plans.ts`.
+> El costo de cadena de la §3 supone el **sellado por lotes** (ADR-010 §4.2), que todavía no está construido.
 > Fecha de los precios de mercado: 14/12/2026.
 
 ## 1. La idea en una frase
@@ -86,12 +87,12 @@ El problema de un plan de USD 1 no es la cadena: es la **comisión fija** del me
 | Medio de cobro | Comisión sobre USD 1 | Comentario |
 |---|---|---|
 | Stripe (tarjeta internacional): 2,9 % + USD 0,30 | USD 0,33 (33 %) | Inviable mes a mes |
-| Stripe, pago anual de USD 12 | USD 0,65 por año ≈ USD 0,05/mes | Viable |
+| Stripe, pago anual de USD 10 (2 meses gratis) | USD 0,59 por año ≈ USD 0,05/mes | Viable |
 | Mercado Pago en pesos, acreditación inmediata | ≈ 7 % + IVA ≈ USD 0,085 | Viable. El porcentaje exacto para suscripciones no está publicado: confirmarlo en el panel de vendedor. |
 
 **Reglas del plan Uno:**
 
-- Se cobra **anual (USD 12)** con tarjeta internacional, o **mensual en pesos** por Mercado Pago.
+- Se cobra **anual (USD 10, con los 2 meses gratis del pago anual)** con tarjeta internacional, o **mensual en pesos** por Mercado Pago (todavía no está en la demo).
 - Soporte solo por ayuda en la app y por email, sin atención humana en el momento. El soporte es lo que más cuesta.
 
 ### Margen por plan (estimado)
@@ -154,6 +155,9 @@ Se usa el mismo modelo de `pricing-and-roi.md` §4.1, con estos supuestos para t
 | Abuso con cuentas gratis | No hay plan gratis: la prueba de 14 días pide email verificado |
 
 ## 8. Qué hay que hacer para lanzarlo
+
+**Ya hecho (14/12/2026):** planes en la página de precios, landing, registro y checkout; el plan Uno solo se paga anual; Uno y Mini sellan solo cobro y recepción; el equipo muestra qué roles trae cada plan y el servidor rechaza los que no están incluidos o superan las personas del plan. Uno y Mini no se recomiendan por encima del doble de sus pedidos incluidos (30 y 100).
+
 
 1. **Sellado por lotes en devnet** (ADR-010 §4.2): una raíz de Merkle por lote, sin cuentas nuevas. Medir costo y demora reales.
 2. **Diferenciar los planes en la app:** qué pasos se sellan, cuántas personas, roles disponibles.

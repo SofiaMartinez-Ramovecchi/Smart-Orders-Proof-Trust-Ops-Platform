@@ -22,7 +22,7 @@ type Stores = { users: UserRepository; orgs: OrganizationRepository; tokens: One
 const org = (over: Partial<Organization> = {}): Organization => ({
   id: `org-${randomUUID()}`,
   name: 'Comercial del Sur',
-  planId: 'inicial',
+  planId: 'mini',
   status: 'trial',
   trialEndsAt: '2027-01-01T00:00:00.000Z',
   createdAt: '2026-12-01T10:00:00.000Z',

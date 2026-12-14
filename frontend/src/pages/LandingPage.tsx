@@ -215,9 +215,14 @@ export function LandingPage() {
               <a key={p.id} href="#/planes" className={`card mini-plan ${p.highlighted ? 'mini-plan--featured' : ''}`}>
                 <span className="mini-plan__name">{p.name}</span>
                 <span className="mini-plan__price">
-                  {p.id === 'empresa' && <small>desde </small>}
-                  {usd.format(p.monthlyUsd)}
-                  <small> / mes</small>
+                  {p.custom ? (
+                    'A medida'
+                  ) : (
+                    <>
+                      {usd.format(p.monthlyUsd)}
+                      <small> / mes</small>
+                    </>
+                  )}
                 </span>
                 <span className="muted">{p.pitch}</span>
               </a>

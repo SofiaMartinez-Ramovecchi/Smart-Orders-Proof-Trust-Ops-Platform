@@ -4,14 +4,17 @@ import {
   isValidEmail,
   normalizeEmail,
   ONE_TIME_TOKEN_STORE,
+  ORGANIZATION_REPOSITORY,
   USER_REPOSITORY,
   type OneTimeTokenStore,
+  type OrganizationRepository,
   type User,
   type UserRepository,
 } from '@/accounts/domain';
 import { badRequest, conflict, forbidden, notFound } from '@/common/api-error';
 import { isAssignableRole, type Role } from '@/common/roles';
 import { presentMember } from './identity.presenter';
+import { isStaff, planRules, roleLabel, upgradeFor } from '@/common/plans';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
 
@@ -22,7 +25,27 @@ export class TeamService {
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(ONE_TIME_TOKEN_STORE) private readonly tokens: OneTimeTokenStore,
+    @Inject(ORGANIZATION_REPOSITORY) private readonly orgs: OrganizationRepository,
   ) {}
+
+  /** Plan limits: which internal roles and how many internal people. Customers are free. */
+  private async checkPlan(orgId: string, roles: Role[], newSeat: boolean) {
+    const plan = planRules((await this.orgs.findById(orgId))?.planId);
+    const missing = roles.find((r) => r !== 'customer' && !plan.staffRoles.includes(r));
+    if (missing) {
+      const up = upgradeFor(roles);
+      throw forbidden(`Tu plan ${plan.name} no incluye personas de ${roleLabel(missing)}.${up ? ` Se suma desde el plan ${up.name}.` : ''}`, 'PLAN_ROLE');
+    }
+    if (newSeat && plan.seats !== null) {
+      const staff = (await this.users.listByOrg(orgId)).filter((u) => u.status !== 'disabled' && isStaff(u.roles)).length;
+      if (staff >= plan.seats) {
+        throw forbidden(
+          `Tu plan ${plan.name} incluye ${plan.seats === 1 ? '1 persona' : `${plan.seats} personas`}. Para sumar más, pasate a un plan más grande. Los clientes siempre son gratis.`,
+          'PLAN_SEATS',
+        );
+      }
+    }
+  }
 
   private requireAdmin(actor: User) {
     if (!actor.orgId || !actor.roles.includes('admin')) {
@@ -55,6 +78,7 @@ export class TeamService {
     if (!isValidEmail(email)) throw badRequest('EMAIL_INVALID', 'Revisá el email: parece que le falta algo.');
     if (!isAssignableRole(input.role)) throw badRequest('ROLE_INVALID', 'Elegí qué va a hacer esta persona.');
     if (await this.users.findByEmail(email)) throw conflict('EMAIL_TAKEN', 'Ya hay una cuenta con ese email.');
+    if (input.role !== 'customer') await this.checkPlan(orgId, [input.role], true);
 
     const user = await this.users.save({
       id: randomUUID(),
@@ -81,6 +105,8 @@ export class TeamService {
     if (!roles.length || !roles.every(isAssignableRole)) {
       throw badRequest('ROLE_INVALID', 'Elegí al menos un permiso válido.');
     }
+    const added = (roles as Role[]).filter((r) => r !== 'customer' && !user.roles.includes(r));
+    if (added.length) await this.checkPlan(user.orgId!, added, user.status !== 'disabled' && !isStaff(user.roles));
     if (user.roles.includes('admin') && !roles.includes('admin') && user.status === 'active') {
       const admins = await this.activeAdmins(user.orgId!);
       if (admins.length <= 1) {

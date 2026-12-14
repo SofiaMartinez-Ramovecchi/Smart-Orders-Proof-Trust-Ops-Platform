@@ -18,7 +18,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { go, hashQuery } from '@/hooks/useRoute';
 import { DemoGateway } from '@/api/demo.gateway';
 import type { BillingCycle, BillingDetails, CheckoutSession, Invoice, Subscription } from '@/domain/types';
-import { ANNUAL_MONTHS_PAID, PLANS } from '@/lib/pricing';
+import { ANNUAL_MONTHS_PAID, PLANS, SELF_SERVE, type PlanId } from '@/lib/pricing';
 import { GAIN_DEFAULTS, gains, planById, usage, type GainAssumptions } from '@/lib/billing';
 import { formatDate } from '@/lib/format';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -402,11 +402,17 @@ export function CheckoutPage() {
   const { session, gateway } = useAuth();
   const sub = useLoad((t) => gateway.subscription(t));
   const q = hashQuery();
-  const [planId, setPlanId] = useState(() => (q.get('plan') && q.get('plan') !== 'empresa' ? q.get('plan')! : 'profesional'));
+  const [planId, setPlanId] = useState(() => SELF_SERVE.find((p) => p.id === q.get('plan'))?.id ?? PLANS.find((p) => p.highlighted)!.id);
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [billing, setBilling] = useState<BillingDetails>({ legalName: '', taxId: '', taxCondition: 'Responsable inscripto', email: session?.identity.email ?? '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Without ?plan=, start on the company's current plan.
+    if (sub.data && !SELF_SERVE.some((p) => p.id === q.get('plan')) && SELF_SERVE.some((p) => p.id === sub.data!.planId)) setPlanId(sub.data.planId as PlanId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub.data?.planId]);
 
   useEffect(() => {
     if (sub.data?.billing) setBilling(sub.data.billing);
@@ -414,6 +420,9 @@ export function CheckoutPage() {
   }, [sub.data]);
 
   const plan = planById(planId);
+  useEffect(() => {
+    if (plan.annualOnly) setCycle('annual');
+  }, [plan.annualOnly]);
   const amount = cycle === 'annual' ? plan.monthlyUsd * ANNUAL_MONTHS_PAID : plan.monthlyUsd;
 
   const submit = async (e: FormEvent) => {
@@ -445,7 +454,13 @@ export function CheckoutPage() {
       <form className="form" onSubmit={submit}>
         <fieldset className="card checkout-box" aria-label="Plan">
           <div className="segmented" role="group" aria-label="Forma de pago">
-            <button type="button" className={cycle === 'monthly' ? 'is-active' : ''} aria-pressed={cycle === 'monthly'} onClick={() => setCycle('monthly')}>
+            <button
+              type="button"
+              className={cycle === 'monthly' ? 'is-active' : ''}
+              aria-pressed={cycle === 'monthly'}
+              disabled={plan.annualOnly}
+              onClick={() => setCycle('monthly')}
+            >
               Mensual
             </button>
             <button type="button" className={cycle === 'annual' ? 'is-active' : ''} aria-pressed={cycle === 'annual'} onClick={() => setCycle('annual')}>
@@ -453,22 +468,34 @@ export function CheckoutPage() {
             </button>
           </div>
           <div className="plan-pick">
-            {PLANS.filter((p) => p.id !== 'empresa').map((p) => (
+            {SELF_SERVE.map((p) => (
               <label key={p.id} className={`plan-pick__opt ${planId === p.id ? 'is-on' : ''}`}>
                 <input type="radio" name="plan" value={p.id} checked={planId === p.id} onChange={() => setPlanId(p.id)} />
                 <span className="plan-pick__name">{p.name}</span>
                 <span className="plan-pick__price">
-                  {usd.format(cycle === 'annual' ? (p.monthlyUsd * ANNUAL_MONTHS_PAID) / 12 : p.monthlyUsd)} <small>/ mes</small>
+                  {cycle === 'annual' || p.annualOnly ? (
+                    <>
+                      {usd.format(p.monthlyUsd * ANNUAL_MONTHS_PAID)} <small>/ año</small>
+                    </>
+                  ) : (
+                    <>
+                      {usd.format(p.monthlyUsd)} <small>/ mes</small>
+                    </>
+                  )}
                 </span>
                 <span className="muted">
-                  {p.includedOrders.toLocaleString('es-AR')} pedidos · {p.users} personas
+                  {p.includedOrders.toLocaleString('es-AR')} pedidos · {p.users === 1 ? '1 persona' : `${p.users} personas`}
+                  {p.annualOnly && ' · pago anual'}
                 </span>
                 {sub.data?.planId === p.id && sub.data.status === 'active' && <span className="pill pill--status pill--active">Tu plan actual</span>}
               </label>
             ))}
           </div>
+          {plan.annualOnly && (
+            <p className="muted">El plan {plan.name} se paga una vez por año: así la comisión del cobro no se come el precio.</p>
+          )}
           <p className="muted">
-            ¿Más de 5.000 pedidos por mes? <a href="#/planes">El plan Empresa se arma a medida</a>.
+            ¿Más de 1.500 pedidos por mes o varias sucursales? <a href="#/planes">El plan Empresa se arma a medida</a>.
           </p>
         </fieldset>
 
