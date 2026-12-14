@@ -1,4 +1,4 @@
-import { PlusCircle, BarChart3, PartyPopper, ArrowRight, Loader2 } from 'lucide-react';
+import { PlusCircle, BarChart3, PartyPopper, ArrowRight, Loader2, Building2, Users, CreditCard, ScrollText } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useOrders } from '@/hooks/useOrders';
 import { OrderCard } from '@/components/OrderCard';
@@ -20,6 +20,9 @@ export function HomePage() {
   const todo = orders.filter((o) => actionLinks(o).length > 0);
   const open = orders.filter((o) => o.status !== 'Received' && o.status !== 'Canceled' && actionLinks(o).length === 0);
   const links = session.identity._links;
+  // Only people who move orders forward get a to-do list.
+  const works = session.identity.roles.some((r) => r === 'customer' || r === 'finance' || r === 'logistics');
+  const onlyCustomer = session.identity.roles.every((r) => r === 'customer');
 
   return (
     <main className="container page">
@@ -38,15 +41,60 @@ export function HomePage() {
         </a>
       )}
 
+      {links.platform && (
+        <a href="#/plataforma" className="big-cta">
+          <Building2 size={40} aria-hidden />
+          <span>
+            <strong>Ver la plataforma</strong>
+            <span>Ingresos, clientes, uso de cada plan y costos de red</span>
+          </span>
+          <ArrowRight size={32} aria-hidden />
+        </a>
+      )}
+
+      {links.audit && !links.analytics && (
+        <a href="#/historial" className="big-cta">
+          <ScrollText size={40} aria-hidden />
+          <span>
+            <strong>Ver el historial</strong>
+            <span>Cada paso de cada pedido, con quién lo hizo y cuándo. Nadie lo puede borrar.</span>
+          </span>
+          <ArrowRight size={32} aria-hidden />
+        </a>
+      )}
+
+      {(links.billing || links.team) && (
+        <div className="quick-links">
+          {links.billing && (
+            <a href="#/plan" className="quick-link">
+              <CreditCard size={32} aria-hidden />
+              <span>
+                <strong>Mi plan</strong>
+                <span>Uso, pagos, facturas y cuánto te ahorra</span>
+              </span>
+            </a>
+          )}
+          {links.team && (
+            <a href="#/equipo" className="quick-link">
+              <Users size={32} aria-hidden />
+              <span>
+                <strong>Equipo</strong>
+                <span>Invitar personas y cambiar permisos</span>
+              </span>
+            </a>
+          )}
+        </div>
+      )}
+
       {links.analytics && <ManagerSummary orders={orders} />}
 
       {error && <div className="alert alert--error">{error}</div>}
-      {loading && !orders.length ? (
+      {!links.orders ? null : loading && !orders.length ? (
         <p className="loading">
           <Loader2 className="spin" aria-hidden /> Cargando tus pedidos…
         </p>
       ) : (
-        role !== 'manager' && (
+        works && (
           <>
             <section className="section" aria-labelledby="todo-title">
               <h2 id="todo-title" className="section__title">
@@ -64,7 +112,7 @@ export function HomePage() {
               ) : (
                 <div className="order-list">
                   {todo.slice(0, 6).map((o) => (
-                    <OrderCard key={o.id} order={o} act={act} showCustomer={role !== 'customer'} />
+                    <OrderCard key={o.id} order={o} act={act} showCustomer={!onlyCustomer} />
                   ))}
                   {todo.length > 6 && (
                     <a className="btn btn--ghost btn--lg" href="#/pedidos?f=turno">
@@ -75,7 +123,7 @@ export function HomePage() {
               )}
             </section>
 
-            {role === 'customer' && open.length > 0 && (
+            {onlyCustomer && open.length > 0 && (
               <section className="section" aria-labelledby="open-title">
                 <h2 id="open-title" className="section__title">
                   Pedidos en camino

@@ -147,3 +147,6 @@ export function roi(i: RoiInput): RoiResult {
     paybackDays: total > 0 ? (monthlyUsd / total) * 30 : null,
   };
 }
+
+/** SOL price used to show network costs in USD. ASSUMPTION — editable in the owner view. */
+export const SOL_PRICE_USD = 150;

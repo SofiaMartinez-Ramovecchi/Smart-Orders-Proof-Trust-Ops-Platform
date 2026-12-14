@@ -32,24 +32,26 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setOrders(await gateway.listOrders(session.token));
       setError(null);
     } catch (e) {
-      if (e instanceof GatewayError && e.status === 401) logout();
+      if (e instanceof GatewayError && e.status === 401) logout('Tu sesión se cerró. Volvé a ingresar.');
       setError(e instanceof Error ? e.message : 'Algo salió mal.');
     } finally {
       setLoading(false);
     }
   }, [session, gateway, logout]);
 
+  const canList = !!session?.identity._links.orders;
   useEffect(() => {
     setOrders([]);
-    refresh();
-  }, [refresh]);
+    if (canList) refresh();
+    else setLoading(false);
+  }, [refresh, canList]);
 
   // Keep the list fresh when the person comes back to the tab.
   useEffect(() => {
-    const on = () => document.visibilityState === 'visible' && refresh();
+    const on = () => document.visibilityState === 'visible' && canList && refresh();
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
-  }, [refresh]);
+  }, [refresh, canList]);
 
   const upsert = useCallback((o: Order) => {
     setOrders((list) => (list.some((x) => x.id === o.id) ? list.map((x) => (x.id === o.id ? o : x)) : [o, ...list]));

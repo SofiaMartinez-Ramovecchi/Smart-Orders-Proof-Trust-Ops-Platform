@@ -1,4 +1,20 @@
-import type { Challenge, Directory, Identity, Link, NewOrderInput, Order, Session } from '@/domain/types';
+import type {
+  Challenge,
+  CheckoutRequest,
+  CheckoutSession,
+  Directory,
+  Identity,
+  Invoice,
+  Link,
+  Member,
+  NewOrderInput,
+  Order,
+  PlatformStats,
+  RegisterInput,
+  Role,
+  Session,
+  Subscription,
+} from '@/domain/types';
 import { GatewayError, type Gateway } from './gateway';
 
 /**
@@ -31,6 +47,54 @@ export class HttpGateway implements Gateway {
       throw new GatewayError(message, res.status, code);
     }
     return body as T;
+  }
+
+  private async session(path: string, body: unknown): Promise<Session> {
+    const res = await this.request<{
+      token?: string;
+      expiresAt?: string;
+      session?: { token: string; expiresAt?: string };
+      identity?: Identity;
+    }>(path, { method: 'POST', body: JSON.stringify(body) });
+    const token = res.session?.token ?? res.token;
+    if (!token) throw new GatewayError('El servidor no devolvió una sesión.', 500);
+    const identity = res.identity ?? (await this.me(token));
+    return { token, expiresAt: res.session?.expiresAt ?? res.expiresAt, identity };
+  }
+
+  async updateProfile(token: string, input: { name?: string; email?: string }) {
+    const body = await this.request<{ identity: Identity; _links: Identity['_links'] }>('/identity/me', {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(input),
+    });
+    return { ...body.identity, _links: body._links ?? body.identity._links } as Identity;
+  }
+
+  async changePassword(token: string, input: { current: string; next: string }) {
+    const res = await this.request<{ session?: { token: string; expiresAt?: string } }>('/identity/me/password', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(input),
+    });
+    const fresh = res?.session?.token ?? token;
+    return { token: fresh, expiresAt: res?.session?.expiresAt, identity: await this.me(fresh) };
+  }
+
+  acceptInvite(input: { token: string; password: string; name?: string }) {
+    return this.session('/auth/invite/accept', input);
+  }
+
+  register(input: RegisterInput) {
+    return this.session('/auth/register', input);
+  }
+
+  loginWithPassword(input: { email: string; password: string }) {
+    return this.session('/auth/login/password', input);
+  }
+
+  async requestPasswordReset(email: string) {
+    await this.request('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) });
   }
 
   requestChallenge(wallet: string) {
@@ -91,5 +155,53 @@ export class HttpGateway implements Gateway {
 
   follow(token: string, link: Link) {
     return this.request<Order>(link.href, { method: link.method, token });
+  }
+
+  subscription(token: string) {
+    return this.request<Subscription>('/billing/subscription', { token });
+  }
+
+  invoices(token: string) {
+    return this.request<Invoice[]>('/billing/invoices', { token });
+  }
+
+  invoice(token: string, id: string) {
+    return this.request<Invoice>(`/billing/invoices/${encodeURIComponent(id)}`, { token });
+  }
+
+  startCheckout(token: string, req: CheckoutRequest) {
+    return this.request<CheckoutSession>('/billing/checkout', { method: 'POST', token, body: JSON.stringify(req) });
+  }
+
+  checkoutStatus(token: string, id: string) {
+    return this.request<CheckoutSession>(`/billing/checkout/${encodeURIComponent(id)}`, { token });
+  }
+
+  cancelSubscription(token: string) {
+    return this.request<Subscription>('/billing/subscription/cancel', { method: 'POST', token });
+  }
+
+  resumeSubscription(token: string) {
+    return this.request<Subscription>('/billing/subscription/resume', { method: 'POST', token });
+  }
+
+  members(token: string) {
+    return this.request<Member[]>('/org/members', { token });
+  }
+
+  invite(token: string, input: { name: string; email: string; role: Role }) {
+    return this.request<Member>('/org/members', { method: 'POST', token, body: JSON.stringify(input) });
+  }
+
+  updateMember(token: string, id: string, input: { roles: Role[] }) {
+    return this.request<Member>(`/org/members/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: JSON.stringify(input) });
+  }
+
+  async removeMember(token: string, id: string) {
+    await this.request(`/org/members/${encodeURIComponent(id)}`, { method: 'DELETE', token });
+  }
+
+  platformStats(token: string) {
+    return this.request<PlatformStats>('/admin/platform/stats', { token });
   }
 }

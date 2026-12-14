@@ -27,6 +27,24 @@ const HOW_TO: Record<Role, string[]> = {
     'Mirá «Pedidos que necesitan atención» para saber qué está trabado y quién lo tiene que mover.',
     'Tocá «Descargar planilla» para abrir los datos en Excel.',
   ],
+  admin: [
+    'En «Equipo» invitás a las personas de tu empresa y elegís qué puede hacer cada una.',
+    'Si alguien deja la empresa, tocá «Quitar acceso»: no puede entrar más desde ese momento.',
+    'En «Mi plan» ves cuánto usaste, cuánto vas a pagar y cuánto te ahorra Smart Orders.',
+    'Ahí mismo pagás, descargás las facturas o das de baja el plan.',
+  ],
+  legal: [
+    'En «Historial» ves cada paso de cada pedido: quién lo hizo, cuándo y su código de verificación.',
+    'Buscá por número de pedido, cliente o persona, y filtrá por fechas.',
+    'Abrí un pedido y tocá «Descargar evidencia»: es un archivo con todo el historial y cómo verificarlo.',
+    'No podés cambiar nada: tu acceso es solo de lectura. Ese historial nadie lo puede borrar.',
+  ],
+  owner: [
+    'En «Plataforma» ves los ingresos, los clientes y cuánto se gasta en la red.',
+    'Mirá «Lo que conviene mirar»: clientes cerca del límite de su plan o con pagos pendientes.',
+    'Cambiá el precio de SOL para ver cómo cambian los costos y el margen.',
+    'La tabla de clientes muestra el uso de cada uno y cuánto ahorran.',
+  ],
 };
 
 const FAQ: Array<[string, string]> = [
@@ -39,12 +57,12 @@ const FAQ: Array<[string, string]> = [
     'Los pasos confirmados no se pueden borrar: eso es lo que hace que todos confíen en la información. Avisale al responsable de tu empresa para que lo revise.',
   ],
   [
-    '¿Por qué no tengo contraseña?',
-    'Entrás con tu billetera digital (Phantom). Es más seguro que una contraseña: nadie puede hacerse pasar por vos.',
+    'Me olvidé la contraseña',
+    'En la pantalla de ingreso tocá «Me olvidé la contraseña» y te mandamos un enlace para elegir una nueva. Para cambiarla estando adentro, andá a «Mi perfil».',
   ],
   [
-    '¿Qué es eso de «firmado» y «blockchain»?',
-    'Cada paso queda guardado como una firma digital en un registro público que nadie puede modificar, ni siquiera nosotros. Sirve de prueba si alguna vez hay una discusión.',
+    '¿Qué quiere decir «sellado»?',
+    'Cada paso queda guardado con fecha, hora y quién lo hizo, en un registro que nadie puede modificar, ni siquiera nosotros. Sirve de prueba si alguna vez hay una discusión.',
   ],
   [
     'Las letras se ven chicas',

@@ -188,3 +188,56 @@ Los escenarios A a C se calcularon con las fórmulas de arriba y son reproducibl
 | 5 | Cobro recurrente en USD (por ejemplo Stripe o Mercado Pago suscripciones) | Producto |
 | 6 | Términos, privacidad y revisión legal (ya figura en «Next Steps») | Legal |
 | 7 | Plan gratuito limitado como embudo (ver escenario D) | Producto |
+
+---
+
+## 7. Propuesta: precios más baratos que igual dan ROI (pendiente de aprobación)
+
+> Depende del **sellado por lotes** (ADR-010 §4.2). Hasta que esté implementado, los planes vigentes son los de la §2.
+
+### 7.1 Por qué se puede bajar el precio
+
+| Costo por pedido (5 pasos, SOL a USD 150) | Hoy | Con sellado por lotes |
+|---|---|---|
+| Red (comisiones) | USD 0,004 | ~USD 0,00003 (USD 3,24/mes fijos para toda la plataforma, un lote cada 10 min) |
+| Depósito (*rent*) | USD 0,71 inmovilizado por pedido | USD 0 (no hay una cuenta por pedido) |
+
+El costo variable desaparece. Lo que queda es infraestructura fija, soporte y la comisión del medio de pago (estimada entre 3 % y 7 % según el medio; hay que verificarla con el proveedor elegido). Por eso **el precio se fija por valor**, y se puede abrir un escalón barato para pymes chicas.
+
+### 7.2 Planes propuestos
+
+**Clientes, proveedores y choferes invitados: gratis e ilimitados en todos los planes.** La empresa paga por sus personas internas y por el volumen de pedidos.
+
+| Plan | Precio/mes | Pedidos incluidos | Personas internas | Pedido extra |
+|---|---|---|---|---|
+| Emprendedor (nuevo) | USD 19 | 60 | 3 | USD 0,25 |
+| Inicial | USD 39 (antes 49) | 200 | 6 | USD 0,20 |
+| Profesional | USD 119 (antes 149) | 1.200 | 25 | USD 0,12 |
+| Empresa | desde USD 390 | 6.000 | ilimitadas | USD 0,08 |
+
+Opciones adicionales:
+
+- **Sello inmediato** para pedidos de alto valor, con transacción propia y estado validado en la cadena: USD 0,05 por pedido.
+- **Conector para Power BI** (plan Profesional): USD 15/mes, incluido en el plan Empresa.
+- **Pago anual:** 2 meses gratis, como ahora.
+- **Precio en pesos** por Mercado Pago, con actualización trimestral.
+
+### 7.3 ROI con estos precios
+
+Se usa el mismo modelo de la §4.1 y los mismos efectos: −60 % de seguimiento manual y −50 % de reclamos, con 3 % de pedidos con reclamo, 3 h por reclamo y 15 % de pérdida.
+
+| Empresa tipo | Pedidos/mes | Ticket | Seguimiento | Costo hora | Ahorro estimado/mes | Plan más barato | Paga | ROI | Se paga en |
+|---|---|---|---|---|---|---|---|---|---|
+| Micro | 40 | USD 120 | 2 h/sem | USD 6 | USD 53 | Emprendedor | USD 19 | 1,8× | 11 días |
+| Pequeña | 120 | USD 200 | 5 h/sem | USD 7 | USD 183 | Emprendedor + extras | USD 34 | 4,4× | 6 días |
+| Mediana | 600 | USD 300 | 15 h/sem | USD 8 | USD 933 | Inicial + extras / Profesional | USD 119 | 6,8× | 4 días |
+| Grande | 3.000 | USD 400 | 40 h/sem | USD 10 | USD 5.090 | Profesional + extras | USD 335 | 14,2× | 2 días |
+
+Con el plan Inicial actual (USD 49), la empresa *micro* casi no tenía ROI: +8 %. Con Emprendedor (USD 19) pasa a 1,8×. Ese es el segmento que se gana bajando el precio.
+
+### 7.4 Qué hay que validar antes de cambiar precios
+
+1. Medir en devnet el costo real del lote y las comisiones de prioridad en horas pico.
+2. Confirmar la comisión del medio de pago elegido.
+3. Hacer un piloto con 5 a 10 pymes para medir las horas de seguimiento antes y después (§4.3).
+4. Actualizar `frontend/src/lib/pricing.ts`. La página de precios y la calculadora toman los valores de ahí.

@@ -19,8 +19,13 @@ a built-in demo mode runs everything in the browser. See ADR-008.
 
 cd frontend && npm install && npm run dev
 
-Abrí http://localhost:5173 y elegí una persona (Cliente, Finanzas, Logística o Gerencia).
-Arranca en modo de prueba con pedidos de ejemplo. Más detalles en frontend/README.md.
+Abrí http://localhost:5173: vas a ver la landing. Desde ahí podés:
+- «Probar gratis»: crear una empresa con email y contraseña (14 días de prueba, con pedidos de ejemplo);
+- «Ver la demo»: entrar como Cliente, Finanzas, Logística, Gerencia, Administración, Consultoría legal o Plataforma.
+Todo corre en el navegador (modo de prueba). Más detalles en frontend/README.md.
+
+Con el backend real: `cd backend && DEMO_PASSWORD=... JWT_SECRET=... npm run start:dev` (puerto 4000) y
+`VITE_API_URL=http://localhost:4000 npm run dev` en frontend.
 
 🚀 Quick Start (Docker – Recommended)
 
@@ -114,9 +119,12 @@ Non-repudiation
 No shared secrets
 
 📡 API Endpoints (Backend)
-Authentication
-POST /auth/challenge
-POST /auth/login
+Authentication & accounts (ADR-009)
+GET  /auth/challenge?wallet=        POST /auth/login            (wallet, ed25519)
+POST /auth/register                 POST /auth/login/password   (email + password, lockout)
+POST /auth/password/forgot|reset    POST /auth/invite/accept
+GET|PATCH /identity/me              POST /identity/me/password
+GET|POST|PATCH|DELETE /org/members  (admin only, per company)
 
 Orders
 GET    /orders
@@ -193,6 +201,10 @@ The redesigned frontend adds a manager BI dashboard and a pricing/ROI page on to
 
 📚 Key documents
 
+- docs/business/strategy-vs-erp.md — qué necesita cada empresa, qué ofrecemos distinto de SAP, módulos (entregas, stock, depósito, logística), roles, Power BI y lo legal
+- docs/architecture/adr/ADR-010-Multi-tenant-Roles-Hybrid-Storage-and-Modular-OnChain.md — PROPUESTA: empresa como tenant, roles editables, passkeys, base centralizada + blockchain por lotes, Core + módulos
+- docs/architecture/adr/ADR-009-Accounts-Access-Control-and-Billing.md — cuentas, permisos, equipo, planes y pagos, consultoría legal
+
 - docs/architecture/adr/ADR-008-Frontend-Redesign-Accessible-UX-and-BI.md — UX, HATEOAS actions, BI
 - docs/business/pricing-and-roi.md — plans, unit economics (incl. on-chain rent), ROI model and scenarios
 - docs/contracts/orders.frontend.contract.json — API the frontend expects from the Gateway
@@ -203,7 +215,9 @@ Harden backend security & rate limiting
 
 Indexer or hybrid off-chain cache
 
-Multi-organization support
+Multi-organization support (done in the app: company accounts, team, permissions — persistence pending)
+
+Batch anchoring of step fingerprints (ADR-010) — cuts network cost per order to ~0
 
 SLA analytics dashboards (UI done in the frontend; move computation to the backend/indexer)
 

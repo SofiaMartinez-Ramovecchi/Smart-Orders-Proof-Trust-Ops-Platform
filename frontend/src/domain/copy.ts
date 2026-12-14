@@ -35,7 +35,7 @@ export const NEXT_STEP: Record<OrderStatus, string> = {
 };
 
 /** Who has to act for an order in a given status. */
-export const RESPONSIBLE: Record<OrderStatus, Role | null> = {
+export const RESPONSIBLE: Record<OrderStatus, 'customer' | 'finance' | 'logistics' | null> = {
   Created: 'finance',
   Paid: 'logistics',
   Shipping: 'logistics',
@@ -49,6 +49,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   finance: 'Finanzas',
   logistics: 'Logística',
   manager: 'Gerencia',
+  admin: 'Administración',
+  legal: 'Consultoría legal',
+  owner: 'Plataforma',
 };
 
 export const ROLE_DESCRIPTION: Record<Role, string> = {
@@ -56,6 +59,9 @@ export const ROLE_DESCRIPTION: Record<Role, string> = {
   finance: 'Confirmo los pagos recibidos.',
   logistics: 'Despacho los pedidos y aviso cuando llegan.',
   manager: 'Veo cómo va todo: números, tiempos y demoras.',
+  admin: 'Manejo el plan, los pagos y el equipo de mi empresa.',
+  legal: 'Reviso el historial que nadie puede borrar y descargo evidencia. No puedo cambiar nada.',
+  owner: 'Veo ingresos, costos y uso de todos los clientes.',
 };
 
 /**

@@ -73,7 +73,7 @@ export function PricingPage() {
             <p className="muted plan__overage">Pedido extra: {usd2.format(p.overagePerOrderUsd)}</p>
             <a
               className={`btn btn--lg btn--block ${p.highlighted ? 'btn--primary' : 'btn--ghost'}`}
-              href={p.id === 'empresa' ? (SALES_EMAIL ? `mailto:${SALES_EMAIL}?subject=Smart%20Orders%20Empresa` : '#/planes') : '#/'}
+              href={p.id === 'empresa' ? (SALES_EMAIL ? `mailto:${SALES_EMAIL}?subject=Smart%20Orders%20Empresa` : '#/planes') : session?.identity._links.billing ? `#/checkout?plan=${p.id}` : `#/registro?plan=${p.id}`}
               onClick={(e) => {
                 if (p.id === 'empresa' && !SALES_EMAIL) {
                   e.preventDefault();
@@ -158,8 +158,8 @@ export function PricingPage() {
         <div>
           <h2 className="card__title">¿Por qué confiar?</h2>
           <p>
-            Cada paso de un pedido queda firmado por quien lo hizo y guardado en la blockchain de Solana. Ni tu proveedor, ni tu cliente, ni nosotros podemos
-            cambiarlo después. Es la prueba que cierra cualquier discusión.
+            Cada paso de un pedido queda sellado con fecha, hora y quién lo hizo, en un registro público que nadie puede modificar: ni tu proveedor, ni tu cliente, ni
+            nosotros. Es la prueba que cierra cualquier discusión. <a href="#/docs/transparencia">Cómo funciona por dentro</a>.
           </p>
           <p className="trust__contact">
             {SALES_EMAIL ? (

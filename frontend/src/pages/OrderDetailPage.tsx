@@ -1,32 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ShieldCheck, Loader2, Hand, Printer } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Loader2, Hand, Printer, FileDown } from 'lucide-react';
+import { SIGNED_BY, STAMP, download, evidencePackage } from '@/lib/evidence';
 import { useAuth } from '@/hooks/useAuth';
 import { useOrders } from '@/hooks/useOrders';
-import type { Link, Order, OrderStatus } from '@/domain/types';
+import type { Link, Order } from '@/domain/types';
 import { WORKFLOW } from '@/domain/types';
 import { NEXT_STEP, STATUS_LABEL } from '@/domain/copy';
-import { formatDateTime, formatMoney, shortWallet } from '@/lib/format';
+import { formatDateTime, formatMoney } from '@/lib/format';
 import { StatusBadge } from '@/components/StatusBadge';
 import { OrderSteps } from '@/components/OrderSteps';
 import { OrderActions, actionLinks } from '@/components/OrderActions';
-
-const STAMP: Record<OrderStatus, keyof Order['timestamps'] | null> = {
-  Created: 'createdAt',
-  Paid: 'paidAt',
-  Shipping: 'shippedAt',
-  Delivered: 'deliveredAt',
-  Received: 'receivedAt',
-  Canceled: null,
-};
-
-const SIGNED_BY: Record<OrderStatus, 'customer' | 'finance' | 'logistics' | null> = {
-  Created: 'customer',
-  Paid: 'finance',
-  Shipping: 'logistics',
-  Delivered: 'logistics',
-  Received: 'customer',
-  Canceled: null,
-};
 
 export function OrderDetailPage({ id }: { id: string }) {
   const { session, gateway } = useAuth();
@@ -85,6 +68,17 @@ export function OrderDetailPage({ id }: { id: string }) {
             <button className="btn btn--ghost detail__print no-print" onClick={print}>
               <Printer size={20} aria-hidden /> Imprimir comprobante
             </button>
+            {session?.identity._links.audit && (
+              <button
+                className="btn btn--ghost detail__print no-print"
+                onClick={async () => {
+                  const pkg = await evidencePackage(order, session.identity.name, gateway.mode);
+                  download(`evidencia-pedido-${order.number}.json`, JSON.stringify(pkg, null, 2), 'application/json');
+                }}
+              >
+                <FileDown size={20} aria-hidden /> Descargar evidencia
+              </button>
+            )}
             <p className="print-only muted">Comprobante emitido el {formatDateTime(new Date().toISOString())} · Smart Orders</p>
           </header>
 
@@ -126,10 +120,11 @@ export function OrderDetailPage({ id }: { id: string }) {
 
           <details className="card proof" open={printing || undefined}>
             <summary>
-              <ShieldCheck size={24} aria-hidden /> Ver comprobantes de verificación
+              <ShieldCheck size={24} aria-hidden /> Ver los sellos de cada paso
             </summary>
             <p className="muted">
-              Cada paso lo firmó digitalmente la persona responsable y quedó guardado en la blockchain de Solana. Nadie, ni siquiera nosotros, puede modificarlo.
+              Cada paso quedó sellado con fecha, hora y quién lo hizo, en un registro que nadie puede modificar, ni siquiera nosotros. Cualquiera puede verificarlo con el
+              código de cada paso (<a href="#/docs/verificar">cómo verificar</a>).
             </p>
             <ul className="proof__list">
               {WORKFLOW.filter((s) => order.proofs[s]).map((s) => {
@@ -142,9 +137,10 @@ export function OrderDetailPage({ id }: { id: string }) {
                     {who && (
                       <span className="muted">
                         {' '}
-                        · firmó {order.parties[who].name} ({shortWallet(order.parties[who].wallet)})
+                        · lo hizo {order.parties[who].name}
                       </span>
                     )}
+                    <span className="muted small">Código de verificación:</span>
                     <code className="proof__sig" title={order.proofs[s]}>
                       {order.proofs[s]}
                     </code>
