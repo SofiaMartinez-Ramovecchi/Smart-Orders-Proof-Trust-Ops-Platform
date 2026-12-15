@@ -57,6 +57,13 @@ export class InMemoryOneTimeTokenStore implements OneTimeTokenStore {
     return token;
   }
 
+  async peek(token: string, purpose: OneTimeTokenPurpose) {
+    if (typeof token !== 'string' || !token) return undefined;
+    const rec = this.tokens.get(sha256(token));
+    if (!rec || rec.purpose !== purpose || rec.usedAt || rec.expiresAt < Date.now()) return undefined;
+    return clone(rec);
+  }
+
   async consume(token: string, purpose: OneTimeTokenPurpose) {
     if (typeof token !== 'string' || !token) return undefined;
     const rec = this.tokens.get(sha256(token));

@@ -103,8 +103,11 @@ function contract(name: string, setup: () => Promise<Stores | undefined>, teardo
       const u = await s.users.save(user(o.id));
       const t = await s.tokens.issue(u.id, 'invite', 60_000);
       expect(await s.tokens.consume(t, 'password-reset')).toBeUndefined();
+      expect(await s.tokens.peek(t, 'invite')).toMatchObject({ userId: u.id });
+      expect(await s.tokens.peek(t, 'invite')).toMatchObject({ userId: u.id }); // peeking does not use it
       expect(await s.tokens.consume(t, 'invite')).toMatchObject({ userId: u.id, purpose: 'invite' });
       expect(await s.tokens.consume(t, 'invite')).toBeUndefined();
+      expect(await s.tokens.peek(t, 'invite')).toBeUndefined();
       const expired = await s.tokens.issue(u.id, 'invite', -1);
       expect(await s.tokens.consume(expired, 'invite')).toBeUndefined();
     });

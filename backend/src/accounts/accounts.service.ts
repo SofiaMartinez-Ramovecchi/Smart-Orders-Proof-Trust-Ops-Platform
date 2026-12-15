@@ -15,7 +15,7 @@ import {
   type User,
   type UserRepository,
 } from '@/accounts/domain';
-import { ApiError, badRequest, conflict, forbidden, unauthorized } from '@/common/api-error';
+import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } from '@/common/api-error';
 import { SessionService } from './session.service';
 import { presentIdentity } from './identity.presenter';
 import { DEFAULT_PLAN, founderRoles, PLAN_IDS, planRules } from '@/common/plans';
@@ -178,6 +178,15 @@ export class AccountsService {
     user.lockedUntil = undefined;
     await this.users.save(user);
     return this.sessionResponse(user);
+  }
+
+  /** Who an invitation is for, without using it. Same answer for unknown and used tokens. */
+  async inviteInfo(token: unknown) {
+    const rec = await this.tokens.peek(String(token ?? ''), 'invite');
+    const user = rec && (await this.users.findById(rec.userId));
+    if (!user || user.status !== 'invited') throw notFound('La invitación venció o ya se usó. Pedí una nueva.');
+    const org = user.orgId ? await this.orgs.findById(user.orgId) : undefined;
+    return { name: user.name, email: user.email ?? '', organization: org?.name ?? '' };
   }
 
   async acceptInvite(input: { token?: unknown; password?: unknown; name?: unknown }) {

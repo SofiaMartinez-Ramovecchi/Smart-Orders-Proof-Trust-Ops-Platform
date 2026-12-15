@@ -18,6 +18,8 @@ export interface OneTimeTokenStore {
   issue(userId: string, purpose: OneTimeTokenPurpose, ttlMs: number): Promise<string>;
   /** Single use: returns the token record and marks it used, or undefined if invalid/expired/used. */
   consume(token: string, purpose: OneTimeTokenPurpose): Promise<OneTimeToken | undefined>;
+  /** Looks a valid token up without using it (to show who an invitation is for). */
+  peek(token: string, purpose: OneTimeTokenPurpose): Promise<OneTimeToken | undefined>;
 }
 
 export interface PasswordHasher {

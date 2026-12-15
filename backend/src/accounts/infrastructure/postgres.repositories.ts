@@ -129,6 +129,16 @@ export class PostgresOneTimeTokenStore implements OneTimeTokenStore {
     return token;
   }
 
+  async peek(token: string, purpose: OneTimeTokenPurpose): Promise<OneTimeToken | undefined> {
+    if (typeof token !== 'string' || !token) return undefined;
+    const { rows } = await this.db.query<TokenRow>(
+      'SELECT * FROM one_time_tokens WHERE hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at >= $3',
+      [sha256(token), purpose, Date.now()],
+    );
+    const r = rows[0];
+    return r && { hash: r.hash, purpose: r.purpose, userId: r.user_id, expiresAt: Number(r.expires_at) };
+  }
+
   /** One atomic UPDATE: two concurrent requests can never both consume the same token. */
   async consume(token: string, purpose: OneTimeTokenPurpose): Promise<OneTimeToken | undefined> {
     if (typeof token !== 'string' || !token) return undefined;

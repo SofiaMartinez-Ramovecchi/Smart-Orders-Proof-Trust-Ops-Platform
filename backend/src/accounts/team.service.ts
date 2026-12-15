@@ -93,7 +93,7 @@ export class TeamService {
       createdAt: new Date().toISOString(),
     });
     const token = await this.tokens.issue(user.id, 'invite', INVITE_TTL_MS);
-    const inviteUrl = `/#/invitacion?token=${token}`;
+    const inviteUrl = `#/invitacion?token=${token}`;
     // TODO(email): send the invitation by email.
     if (process.env.NODE_ENV !== 'production') this.logger.log(`[dev] Invitación para ${email}: ${inviteUrl}`);
     return { ...presentMember(user), inviteUrl };

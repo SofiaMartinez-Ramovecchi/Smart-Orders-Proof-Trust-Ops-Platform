@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { LoginService } from '@/auth/domain';
 import { LoginDto } from '@/auth/http/login.dto';
 import { Public } from '../public.decorator';
@@ -85,6 +85,12 @@ export class AuthController {
   @HttpCode(200)
   reset(@Body() body: Record<string, unknown>) {
     return this.accounts.resetPassword(body ?? {});
+  }
+
+  @Get('invite/:token')
+  @Public()
+  inviteInfo(@Param('token') token: string) {
+    return this.accounts.inviteInfo(token);
   }
 
   @Post('invite/accept')

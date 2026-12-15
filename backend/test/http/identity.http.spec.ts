@@ -63,12 +63,22 @@ describe('Identity & team HTTP', () => {
     expect(invite.body).toMatchObject({ name: 'Marta', roles: ['finance'], status: 'invited' });
     const inviteToken = new URLSearchParams(invite.body.inviteUrl.split('?')[1]).get('token');
 
+    expect(invite.body.inviteUrl).toMatch(/^#\/invitacion\?token=/);
+
+    // the invite page can show who it is for, without using it (twice is fine)
+    for (let i = 0; i < 2; i++) {
+      const info = await request(server).get(`/auth/invite/${inviteToken}`).expect(200);
+      expect(info.body).toEqual({ name: 'Marta', email: 'marta@empresa.test', organization: expect.stringMatching(/^Empresa/) });
+    }
+    await request(server).get('/auth/invite/no-existe').expect(404);
+
     // invited people cannot log in before accepting
     await request(server).post('/auth/login/password').send({ email: 'marta@empresa.test', password: PASSWORD }).expect(401);
 
     const ok = await request(server).post('/auth/invite/accept').send({ token: inviteToken, password: PASSWORD }).expect(200);
     expect(ok.body.identity.roles).toEqual(['finance']);
     await request(server).post('/auth/invite/accept').send({ token: inviteToken, password: PASSWORD }).expect(400);
+    await request(server).get(`/auth/invite/${inviteToken}`).expect(404);
 
     const list = await request(server).get('/org/members').set(auth(token)).expect(200);
     expect(list.body.map((m: { status: string }) => m.status)).toEqual(['active', 'active']);
